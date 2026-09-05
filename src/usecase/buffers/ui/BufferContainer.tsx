@@ -85,10 +85,10 @@ class BufferContainer extends React.PureComponent<Props, State> {
   textInputRef = React.createRef<TextInputInstance>();
 
   tabCompleteInProgress = false;
-  tabCompleteMatches: WeechatNicklist[] = [];
+  tabCompleteMatches: string[] = [];
   tabCompleteIndex = 0;
   tabCompleteWordStart = 0;
-  tabCompleteWordEnd = 0;
+  tabCompleteAddSpace = false;
 
   handleLinkOnPress = (type: string, text: string) => {
     void Linking.openURL(formatUrl(type, text));
@@ -170,48 +170,48 @@ class BufferContainer extends React.PureComponent<Props, State> {
     this.typing = false;
   };
 
-  tabCompleteNick = () => {
+  tabCompleteNick = async () => {
     const { textValue, selection } = this.state;
-    const { nicklist } = this.props;
 
     if (!this.tabCompleteInProgress) {
-      this.tabCompleteWordEnd = selection.start;
+      if (textValue === '') return;
 
-      this.tabCompleteWordStart =
-        textValue.lastIndexOf(' ', this.tabCompleteWordEnd - 1) + 1;
+      const prefix = textValue.slice(0, selection.start);
+      const position = [...prefix].length;
 
-      if (this.tabCompleteWordStart === this.tabCompleteWordEnd) return;
-
-      const prefix = textValue
-        .substring(this.tabCompleteWordStart, this.tabCompleteWordEnd)
-        .toLowerCase();
-
-      this.tabCompleteMatches = nicklist.filter((nick) =>
-        nick.name.toLowerCase().startsWith(prefix)
+      const result = await this.props.client.completion(
+        this.props.bufferId,
+        textValue,
+        position
       );
-      if (this.tabCompleteMatches.length === 0) {
+
+      if (!result || result.list.length === 0) {
         return;
       }
 
+      this.tabCompleteMatches = result.list;
+      this.tabCompleteWordStart = selection.start - result.base_word.length;
       this.tabCompleteIndex = 0;
+      this.tabCompleteAddSpace =
+        result.add_space && textValue[selection.start] !== ' ';
     } else {
       this.tabCompleteIndex =
         (this.tabCompleteIndex + 1) % this.tabCompleteMatches.length;
     }
 
-    let nick = this.tabCompleteMatches[this.tabCompleteIndex].name;
-    if (this.tabCompleteWordStart === 0) {
-      nick += ': ';
-    }
+    const nick =
+      this.tabCompleteMatches[this.tabCompleteIndex] +
+      (this.tabCompleteAddSpace ? ' ' : '');
 
+    const next = this.tabCompleteWordStart + nick.length;
     this.setState({
       textValue:
-        textValue.substring(0, this.tabCompleteWordStart) +
+        textValue.slice(0, this.tabCompleteWordStart) +
         nick +
-        textValue.substring(this.tabCompleteWordEnd)
+        textValue.slice(selection.start),
+      selection: { start: next, end: next }
     });
-    this.tabCompleteWordEnd = this.tabCompleteWordStart + nick.length;
-    this.tabCompleteInProgress = true;
+    this.tabCompleteInProgress = this.tabCompleteMatches.length > 1;
   };
 
   handleOnUpload = (url: string) => {
@@ -219,9 +219,9 @@ class BufferContainer extends React.PureComponent<Props, State> {
     this.typing = true;
     this.setState(({ textValue, selection }) => ({
       textValue:
-        textValue.substring(0, selection.start) +
+        textValue.slice(0, selection.start) +
         url +
-        textValue.substring(selection.start)
+        textValue.slice(selection.start)
     }));
   };
 
@@ -251,7 +251,11 @@ class BufferContainer extends React.PureComponent<Props, State> {
       textValue:
         state.textValue.slice(0, state.selection.start) +
         '\n' +
-        state.textValue.slice(state.selection.start)
+        state.textValue.slice(state.selection.start),
+      selection: {
+        start: state.selection.start + 1,
+        end: state.selection.start + 1
+      }
     }));
 
   clearNotification = () => {
@@ -277,7 +281,7 @@ class BufferContainer extends React.PureComponent<Props, State> {
       initialLinesFetched,
       allLinesFetched
     } = this.props;
-    const { textValue, showTabButton, needsAnimation } = this.state;
+    const { textValue, selection, showTabButton, needsAnimation } = this.state;
 
     return (
       <>
@@ -331,6 +335,7 @@ class BufferContainer extends React.PureComponent<Props, State> {
                   onFocus={this.handleOnFocus}
                   onBlur={this.handleOnBlur}
                   onSelectionChange={this.handleSelectionChange}
+                  selection={selection}
                   returnKeyType="send"
                   submitBehavior="submit"
                   onSubmitEditing={this.handleSubmit}
