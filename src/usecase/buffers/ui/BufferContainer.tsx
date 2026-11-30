@@ -37,7 +37,6 @@ import { palette } from '../../shared/palette';
 import Buffer from './Buffer';
 import UploadButton from './UploadButton';
 
-const AnimatedTextInput = Animated.createAnimatedComponent(TextInput);
 const AnimatedIcon = Animated.createAnimatedComponent(MaterialIcons);
 
 const connector = connect((state: StoreState, { bufferId }: OwnProps) => ({
@@ -307,31 +306,36 @@ class BufferContainer extends React.PureComponent<Props, State> {
               onShiftEnter={this.handleShiftEnter}
               onTab={this.tabCompleteNick}
             >
-              <AnimatedTextInput
-                ref={this.textInputRef}
+              <Animated.View
                 layout={
                   needsAnimation
                     ? LinearTransition.withCallback(this.animationComplete)
                     : undefined
                 }
-                style={styles.inputBox}
-                value={textValue}
-                placeholder={`Message ${buffer.short_name}`}
-                placeholderTextColor={palette.dim}
-                selectionColor={palette.accent}
-                keyboardAppearance="dark"
-                onChangeText={this.handleChangeText}
-                onFocus={this.handleOnFocus}
-                onBlur={this.handleOnBlur}
-                onSelectionChange={this.handleSelectionChange}
-                returnKeyType="send"
-                submitBehavior="submit"
-                onSubmitEditing={this.handleSubmit}
-                enablesReturnKeyAutomatically={true}
-                multiline={true}
-                spellCheck={true}
-                accessibilityLabel="Buffer text field"
-              />
+                style={styles.inputBoxWrapper}
+              >
+                <TextInput
+                  ref={this.textInputRef}
+                  style={styles.inputBox}
+                  value={textValue}
+                  placeholder={`Message ${buffer.short_name}`}
+                  placeholderTextColor={palette.dim}
+                  selectionColor={palette.accent}
+                  underlineColorAndroid="transparent"
+                  keyboardAppearance="dark"
+                  onChangeText={this.handleChangeText}
+                  onFocus={this.handleOnFocus}
+                  onBlur={this.handleOnBlur}
+                  onSelectionChange={this.handleSelectionChange}
+                  returnKeyType="send"
+                  submitBehavior="submit"
+                  onSubmitEditing={this.handleSubmit}
+                  enablesReturnKeyAutomatically={true}
+                  multiline={true}
+                  spellCheck={true}
+                  accessibilityLabel="Buffer text field"
+                />
+              </Animated.View>
             </KeyCommandView>
             <Animated.View
               layout={needsAnimation ? LinearTransition : undefined}
@@ -393,15 +397,18 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     backgroundColor: palette.surface
   },
-  inputBox: {
-    maxHeight: 88.8,
+  inputBoxWrapper: {
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 20,
-    backgroundColor: palette.field,
+    backgroundColor: palette.field
+  },
+  inputBox: {
+    maxHeight: 72,
+    lineHeight: 18,
+    padding: 0,
     color: palette.text,
-    fontSize: 14,
-    textAlignVertical: 'center'
+    fontSize: 14
   },
   bottomButton: {
     alignItems: 'center',
