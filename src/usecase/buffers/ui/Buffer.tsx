@@ -87,6 +87,8 @@ const Header: React.FC<HeaderProps> = ({
   );
 };
 
+let NICK_WIDTH = 0;
+
 const Buffer = ({
   lines,
   lastReadLine,
@@ -102,7 +104,7 @@ const Buffer = ({
   const linesList = useRef<FlashListRef<WeechatLine>>(null);
   const jumpToUnreadButton = useRef<ViewInstance>(null);
 
-  const [nickWidth, setNickWidth] = useState(0);
+  const [nickWidth, setNickWidth] = useState(NICK_WIDTH);
   const [showScrollToEndButton, setShowScrollToEndButton] = useState(false);
   const [seenLastReadLine, setSeenLastReadLine] = useState(false);
   const [unreadButtonHeight, setUnreadButtonHeight] = useState(0);
@@ -135,7 +137,13 @@ const Buffer = ({
   }
 
   useLayoutEffect(() => {
-    nickWidthMeasurer.current?.measure((x, y, width) => setNickWidth(width));
+    if (nickWidth !== 0) return;
+
+    nickWidthMeasurer.current?.measure((x, y, width) => {
+      NICK_WIDTH = width;
+      setNickWidth(width);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useLayoutEffect(() => {
@@ -149,13 +157,6 @@ const Buffer = ({
       setUnreadButtonHeight(height)
     );
   }, [showJumpToUnread]);
-
-  useLayoutEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setShowScrollToEndButton(false);
-    setSeenLastReadLine(false);
-    setVisibleIndicies(undefined);
-  }, [bufferId]);
 
   useEffect(() => {
     if (notificationLineId === undefined) return;

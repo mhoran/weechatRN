@@ -289,6 +289,7 @@ class BufferContainer extends React.PureComponent<Props, State> {
         )}
         <KeyboardAvoidingView style={styles.container}>
           <Buffer
+            key={bufferId}
             bufferId={bufferId}
             lines={lines}
             lastReadLine={buffer.last_read_line}
