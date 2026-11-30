@@ -37,15 +37,29 @@ const hotlistsReducer = createReducer(initialState, (builder) => {
       ...getHotlistForBufferId(state, line.buffer)
     };
 
+    /*
+      bufferNotifyLevel indicates whether or not lines should be added to the
+      hotlist for this buffer. It was added in WeeChat v5.0.0. Since the value
+      is only checked against 'none', this falls back to adding to the hotlist
+      for all lines with notify_level greater than 0 (joins/parts).
+
+      notify_level is the most accurate way to determine whether or not to add
+      a line to the hotlist. It was missing from buffer_line_added until
+      WeeChat v2.9.
+
+      Fall back to adding visible lines not tagged notify_none (e.g. self
+      message).
+
+      Only highlight and sum are updated as they are the only hotlist values in
+      use.
+    */
     const shouldNotify =
       bufferNotifyLevel !== 'none' &&
       (line.notify_level !== undefined
         ? bufferNotifyLevel === 'highlight'
           ? line.notify_level === 3
           : line.notify_level > 0
-        : line.tags_array.every(
-            (tag) => tag !== 'irc_smart_filter' && tag !== 'notify_none'
-          ));
+        : line.displayed === 1 && !line.tags_array.includes('notify_none'));
     if (shouldNotify) {
       if (line.highlight !== 0) {
         hotlist.highlight++;

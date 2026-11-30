@@ -1104,7 +1104,8 @@ describe('transformToReduxAction', () => {
       date,
       tags,
       notify_level,
-      highlight
+      highlight,
+      displayed = 1
     }: {
       id?: number;
       buffer: string;
@@ -1114,6 +1115,7 @@ describe('transformToReduxAction', () => {
       tags: string[];
       notify_level?: number;
       highlight?: number;
+      displayed?: number;
     }) => {
       return transformToReduxAction({
         id: '_buffer_line_added',
@@ -1132,7 +1134,8 @@ describe('transformToReduxAction', () => {
                 ...(notify_level !== undefined && {
                   notify_level: new Uint8Array([notify_level])[0]
                 }),
-                highlight
+                highlight,
+                displayed
               }
             ]
           }
@@ -1261,19 +1264,31 @@ describe('transformToReduxAction', () => {
           getDefaultEnhancers({ autoBatch: false })
       });
 
+      const bufferId = '1a75e5bfa800';
       let action = createBufferLineAddedAction({
-        buffer: '83a41cd80',
-        pointer: '84dc05eb0',
+        buffer: bufferId,
+        pointer: '1a75e50f7380',
         date: new Date('2024-12-08T17:15:36.000Z'),
         tags: ['notify_none'],
         highlight: 0
+      });
+
+      expect(action).toBeDefined();
+      store.dispatch(action!);
+      action = createBufferLineAddedAction({
+        buffer: bufferId,
+        pointer: '1a75e62e2040',
+        date: new Date('2024-12-08T17:15:36.000Z'),
+        tags: [],
+        highlight: 0,
+        displayed: 0
       });
       expect(action).toBeDefined();
       store.dispatch(action!);
 
       action = createBufferLineAddedAction({
-        buffer: '83a41cd80',
-        pointer: '84dcbf0e0',
+        buffer: bufferId,
+        pointer: '1a75e62e20a0',
         date: new Date('2024-12-08T17:15:36.000Z'),
         tags: [],
         highlight: 0
@@ -1282,8 +1297,8 @@ describe('transformToReduxAction', () => {
       store.dispatch(action!);
 
       action = createBufferLineAddedAction({
-        buffer: '83a41cd80',
-        pointer: '84dcbf150',
+        buffer: bufferId,
+        pointer: '1a75e587f8e0',
         date: new Date('2024-12-08T17:15:36.000Z'),
         tags: [],
         highlight: 1
@@ -1291,8 +1306,8 @@ describe('transformToReduxAction', () => {
       expect(action).toBeDefined();
       store.dispatch(action!);
 
-      expect(store.getState().hotlists).toHaveProperty('83a41cd80');
-      const hotlist = store.getState().hotlists['83a41cd80'];
+      expect(store.getState().hotlists).toHaveProperty(bufferId);
+      const hotlist = store.getState().hotlists[bufferId];
       expect(hotlist.sum).toEqual(2);
       expect(hotlist.highlight).toEqual(1);
     });
