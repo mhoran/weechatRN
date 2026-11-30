@@ -36,7 +36,7 @@ export default {
     googleServicesFile: './google-services.json'
   },
   platforms: ['ios', 'android'],
-  version: '1.8.0',
+  version: '1.8.1',
   icon: './assets/icon.png',
   userInterfaceStyle: 'automatic',
   plugins: [
