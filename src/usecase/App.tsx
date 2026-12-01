@@ -241,6 +241,9 @@ class App extends React.PureComponent<Props, State> {
               swipeEdgeWidth={60}
               drawerPosition={'left'}
               drawerType="slide"
+              configureGestureHandler={(gesture) =>
+                gesture.enableTrackpadTwoFingerGesture(true)
+              }
             >
               <SafeAreaView style={styles.container}>
                 <NicklistModal
