@@ -30,6 +30,7 @@ interface WeechatBuffer {
   last_read_line?: number;
   input_multiline?: boolean;
   notify: 'none' | 'highlight' | 'message' | 'all';
+  lines_count?: number;
 }
 
 interface WeechatHotlist {

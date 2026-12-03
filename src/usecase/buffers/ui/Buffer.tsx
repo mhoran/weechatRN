@@ -29,10 +29,9 @@ import { styles as lineStyles } from './themes/Default';
 
 interface Props {
   lines: WeechatLine[];
-  lastReadLine?: number;
+  buffer: WeechatBuffer;
   onLongPress: (line: WeechatLine) => void;
   parseArgs: ParseShape[];
-  bufferId: string;
   client: RelayClient;
   notificationLineId?: number;
   clearNotification: () => void;
@@ -42,6 +41,7 @@ interface Props {
 const keyExtractor = (line: WeechatLine) => String(line.id);
 
 interface HeaderProps {
+  buffer: WeechatBuffer;
   lines: WeechatLine[];
   fetchMoreLines: (lines: number) => void;
   unreadButtonHeight: number;
@@ -49,6 +49,7 @@ interface HeaderProps {
 }
 
 const Header: React.FC<HeaderProps> = ({
+  buffer,
   lines,
   fetchMoreLines,
   unreadButtonHeight,
@@ -58,6 +59,13 @@ const Header: React.FC<HeaderProps> = ({
     Buffer.DEFAULT_LINE_INCREMENT
   );
   const [loading, setLoading] = useState(!currentBufferLinesFetched);
+  const linesCount = buffer.lines_count;
+  const allLinesFetched =
+    currentBufferLinesFetched &&
+    (linesCount !== undefined
+      ? lines.length >= linesCount
+      : lines.length < desiredLines);
+
   const [prevLines, setPrevLines] = useState(lines);
 
   if (currentBufferLinesFetched && lines !== prevLines) {
@@ -65,7 +73,7 @@ const Header: React.FC<HeaderProps> = ({
     setLoading(false);
   }
 
-  if (!loading && lines.length < desiredLines) return;
+  if (!loading && allLinesFetched) return;
 
   return (
     <View
@@ -91,10 +99,9 @@ let NICK_WIDTH = 0;
 
 const Buffer = ({
   lines,
-  lastReadLine,
+  buffer,
   onLongPress,
   parseArgs,
-  bufferId,
   client,
   notificationLineId,
   clearNotification,
@@ -110,6 +117,9 @@ const Buffer = ({
   const [unreadButtonHeight, setUnreadButtonHeight] = useState(0);
   const [listHeight, setListHeight] = useState(0);
   const [visibleIndices, setVisibleIndicies] = useState<(number | null)[]>();
+
+  const bufferId = buffer.id;
+  const lastReadLine = buffer.last_read_line;
 
   const filtered = useMemo(
     () => lines.filter((line) => line.displayed === 1),
@@ -262,6 +272,7 @@ const Buffer = ({
         renderItem={renderBuffer}
         ListFooterComponent={
           <Header
+            buffer={buffer}
             lines={lines}
             fetchMoreLines={fetchMoreLines}
             unreadButtonHeight={unreadButtonHeight}

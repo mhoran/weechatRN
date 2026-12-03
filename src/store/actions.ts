@@ -49,6 +49,10 @@ export const bufferOpenedAction = createAction(
   'BUFFER_OPENED',
   prepareAutoBatched<WeechatBuffer>()
 );
+export const fetchBufferLinesCount = createAction(
+  'BUFFER_LINES_COUNT',
+  prepareAutoBatched<{ bufferId: string; linesCount: number | undefined }>()
+);
 export const bufferClosedAction = createAction(
   'BUFFER_CLOSED',
   prepareAutoBatched<string>()

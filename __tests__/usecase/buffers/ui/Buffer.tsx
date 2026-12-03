@@ -34,10 +34,14 @@ jest.mock('@shopify/flash-list/dist/recyclerview/utils/measureLayout', () => {
 });
 
 describe(Buffer, () => {
+  let buffer: WeechatBuffer;
+
   beforeEach(() => {
     jest
       .spyOn(View.prototype as ViewInstance, 'measure')
       .mockImplementationOnce((callback) => callback(0, 0, 68, 16.7, 0, 0));
+
+    buffer = { id: '86c417600' } as WeechatBuffer;
   });
 
   describe('when notificationLineId is provided', () => {
@@ -73,7 +77,7 @@ describe(Buffer, () => {
           lines={[]}
           onLongPress={() => {}}
           parseArgs={[]}
-          bufferId={'86c417600'}
+          buffer={buffer}
           client={client}
           clearNotification={() => {}}
           currentBufferLinesFetched={false}
@@ -85,7 +89,7 @@ describe(Buffer, () => {
           lines={lines}
           onLongPress={() => {}}
           parseArgs={[]}
-          bufferId={'86c417600'}
+          buffer={buffer}
           client={client}
           clearNotification={() => {}}
           notificationLineId={0}
@@ -118,7 +122,7 @@ describe(Buffer, () => {
           lines={[]}
           onLongPress={() => {}}
           parseArgs={[]}
-          bufferId={'86c417600'}
+          buffer={buffer}
           client={client}
           clearNotification={() => {}}
           currentBufferLinesFetched={false}
@@ -151,7 +155,7 @@ describe(Buffer, () => {
           lines={[]}
           onLongPress={() => {}}
           parseArgs={[]}
-          bufferId={'86c417600'}
+          buffer={buffer}
           client={client}
           clearNotification={() => {}}
           currentBufferLinesFetched={true}
@@ -167,7 +171,7 @@ describe(Buffer, () => {
           lines={lines}
           onLongPress={() => {}}
           parseArgs={[]}
-          bufferId={'86c417600'}
+          buffer={buffer}
           client={client}
           clearNotification={() => {}}
           currentBufferLinesFetched={true}
@@ -200,7 +204,7 @@ describe(Buffer, () => {
           lines={lines}
           onLongPress={() => {}}
           parseArgs={[]}
-          bufferId={'86c417600'}
+          buffer={buffer}
           client={client}
           clearNotification={() => {}}
           currentBufferLinesFetched={true}
@@ -233,7 +237,7 @@ describe(Buffer, () => {
           lines={lines}
           onLongPress={() => {}}
           parseArgs={[]}
-          bufferId={'86c417600'}
+          buffer={buffer}
           client={client}
           clearNotification={() => {}}
           currentBufferLinesFetched={true}
@@ -267,7 +271,7 @@ describe(Buffer, () => {
           lines={lines}
           onLongPress={() => {}}
           parseArgs={[]}
-          bufferId={'86c417600'}
+          buffer={buffer}
           client={client}
           clearNotification={() => {}}
           currentBufferLinesFetched={true}
@@ -315,7 +319,7 @@ describe(Buffer, () => {
           lines={lines}
           onLongPress={() => {}}
           parseArgs={[]}
-          bufferId={'86c417600'}
+          buffer={buffer}
           client={client}
           clearNotification={() => {}}
           currentBufferLinesFetched={true}
@@ -345,6 +349,7 @@ describe(Buffer, () => {
 
   describe('unread message notification', () => {
     it('scrolls to the last unread message', async () => {
+      buffer.last_read_line = 0;
       const lines = [
         {
           id: 1,
@@ -376,10 +381,9 @@ describe(Buffer, () => {
           lines={lines}
           onLongPress={() => {}}
           parseArgs={[]}
-          bufferId={'86c417600'}
+          buffer={buffer}
           client={client}
           clearNotification={() => {}}
-          lastReadLine={0}
           currentBufferLinesFetched={true}
         />
       );
@@ -405,6 +409,7 @@ describe(Buffer, () => {
     });
 
     it('is hidden after scrolling a message into view', async () => {
+      buffer.last_read_line = 0;
       const lines = [
         {
           id: 1,
@@ -436,10 +441,9 @@ describe(Buffer, () => {
           lines={lines}
           onLongPress={() => {}}
           parseArgs={[]}
-          bufferId={'86c417600'}
+          buffer={buffer}
           client={client}
           clearNotification={() => {}}
-          lastReadLine={0}
           currentBufferLinesFetched={true}
         />
       );
@@ -469,6 +473,7 @@ describe(Buffer, () => {
     });
 
     it('stays hidden after scrolling to another message', async () => {
+      buffer.last_read_line = 1;
       const lines = [
         {
           id: 1,
@@ -500,10 +505,9 @@ describe(Buffer, () => {
           lines={lines}
           onLongPress={() => {}}
           parseArgs={[]}
-          bufferId={'86c417600'}
+          buffer={buffer}
           client={client}
           clearNotification={() => {}}
-          lastReadLine={1}
           currentBufferLinesFetched={true}
         />
       );
@@ -533,6 +537,7 @@ describe(Buffer, () => {
     });
 
     it('is not displayed until lines have been fetched', async () => {
+      buffer.last_read_line = 0;
       const lines = [
         {
           id: 1,
@@ -564,10 +569,9 @@ describe(Buffer, () => {
           lines={[]}
           onLongPress={() => {}}
           parseArgs={[]}
-          bufferId={'86c417600'}
+          buffer={buffer}
           client={client}
           clearNotification={() => {}}
-          lastReadLine={0}
           currentBufferLinesFetched={false}
         />
       );
@@ -588,10 +592,9 @@ describe(Buffer, () => {
           lines={lines}
           onLongPress={() => {}}
           parseArgs={[]}
-          bufferId={'86c417600'}
+          buffer={buffer}
           client={client}
           clearNotification={() => {}}
-          lastReadLine={0}
           currentBufferLinesFetched={true}
         />
       );
@@ -602,6 +605,7 @@ describe(Buffer, () => {
     });
 
     it('scrolls to the end if the message is not loaded', async () => {
+      buffer.last_read_line = 0;
       const lines = [
         {
           id: 2,
@@ -633,10 +637,9 @@ describe(Buffer, () => {
           lines={lines}
           onLongPress={() => {}}
           parseArgs={[]}
-          bufferId={'86c417600'}
+          buffer={buffer}
           client={client}
           clearNotification={() => {}}
-          lastReadLine={0}
           currentBufferLinesFetched={true}
         />
       );

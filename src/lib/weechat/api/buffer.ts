@@ -1,3 +1,6 @@
+import type { UnknownAction } from 'redux';
+import type { ThunkDispatch } from 'redux-thunk';
+import type { StoreState } from '../../../store';
 import * as actions from '../../../store/actions';
 import type { BufferResponse } from './types';
 
@@ -11,10 +14,51 @@ function isBufferResponse(response: unknown): response is BufferResponse {
   );
 }
 
+function isLinesResponse(
+  response: BufferResponse
+): response is BufferResponse & {
+  body: BufferResponse['body'] &
+    Required<Pick<BufferResponse['body'], 'lines'>>;
+} {
+  return response.request_id === 'lines';
+}
+
 export default function BufferAction(response: BufferResponse) {
   if (response.code === 200) {
     const { id, last_read_line_id, name, ...buffer } = response.body;
 
+    if (isLinesResponse(response)) {
+      return (
+        dispatch: ThunkDispatch<StoreState, undefined, UnknownAction>
+      ) => {
+        const { lines, lines_count } = response.body;
+
+        dispatch(
+          actions.fetchLinesAction(
+            lines.reduceRight((lines, line) => {
+              const { tags, ...rest } = line;
+
+              return [
+                ...lines,
+                {
+                  ...rest,
+                  tags_array: line.tags,
+                  highlight: Number(line.highlight),
+                  displayed: Number(line.displayed),
+                  buffer: String(id)
+                }
+              ];
+            }, [] as WeechatLine[])
+          )
+        );
+        dispatch(
+          actions.fetchBufferLinesCount({
+            bufferId: String(id),
+            linesCount: lines_count
+          })
+        );
+      };
+    }
     return actions.bufferOpenedAction({
       ...buffer,
       id: String(id),

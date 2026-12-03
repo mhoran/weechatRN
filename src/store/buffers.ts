@@ -1,3 +1,4 @@
+import { createReducer } from '@reduxjs/toolkit';
 import {
   bufferClosedAction,
   bufferHiddenAction,
@@ -8,11 +9,11 @@ import {
   bufferRenamedAction,
   bufferTitleChangedAction,
   bufferUnhiddenAction,
+  fetchBufferLinesCount,
   fetchBuffersAction,
   fetchLinesAction,
   lastReadLinesAction
 } from './actions';
-import { createReducer } from '@reduxjs/toolkit';
 
 export type BufferState = { [key: string]: WeechatBuffer };
 
@@ -130,6 +131,17 @@ const bufferReducer = createReducer(initialState, (builder) => {
       [bufferId]: {
         ...state[bufferId],
         last_read_line: lastDisplayedLine?.id ?? lastReadLine
+      }
+    };
+  });
+  builder.addCase(fetchBufferLinesCount, (state, action) => {
+    const bufferId = action.payload.bufferId;
+
+    return {
+      ...state,
+      [bufferId]: {
+        ...state[bufferId],
+        lines_count: action.payload.linesCount
       }
     };
   });
