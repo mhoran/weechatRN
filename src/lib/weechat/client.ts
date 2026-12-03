@@ -58,7 +58,8 @@ class ApiProtocolBridge implements ProtocolBridge {
 
   fetchBufferLines = (bufferId: string, numLines: number) => {
     this.connection.send({
-      request: `GET /api/buffers/${bufferId}/lines?lines=-${numLines}&colors=weechat`
+      request: `GET /api/buffers/${bufferId}?lines=-${numLines}&colors=weechat&filtered=between`,
+      request_id: 'lines'
     });
   };
 }
