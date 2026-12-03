@@ -1,6 +1,7 @@
 import { createReducer } from '@reduxjs/toolkit';
 import {
   bufferClosedAction,
+  updateAllLinesFetchedAction,
   bufferNotificationAction,
   changeCurrentBufferAction,
   clearBufferNotificationAction,
@@ -14,15 +15,17 @@ export type AppState = {
   connected: boolean;
   currentBufferId: string | null;
   notification: { bufferId: string; lineId: number; identifier: string } | null;
-  currentBufferLinesFetched: boolean;
+  initialLinesFetched: boolean;
   version: string;
+  allLinesFetched: boolean;
 };
 
 const initialState: AppState = {
   connected: false,
   currentBufferId: null,
   notification: null,
-  currentBufferLinesFetched: false,
+  initialLinesFetched: false,
+  allLinesFetched: false,
   version: ''
 };
 
@@ -31,7 +34,8 @@ export const app = createReducer(initialState, (builder) => {
     return {
       ...state,
       connected: false,
-      currentBufferLinesFetched: false
+      initialLinesFetched: false,
+      allLinesFetched: false
     };
   });
   builder.addCase(fetchVersionAction, (state, action) => {
@@ -45,16 +49,27 @@ export const app = createReducer(initialState, (builder) => {
     return {
       ...state,
       currentBufferId: action.payload,
-      currentBufferLinesFetched: false
+      initialLinesFetched: false,
+      allLinesFetched: false
     };
   });
   builder.addCase(fetchLinesAction, (state, action) => {
     return {
       ...state,
-      currentBufferLinesFetched:
+      initialLinesFetched:
         (state.currentBufferId &&
           action.payload.bufferId === state.currentBufferId) ||
-        state.currentBufferLinesFetched
+        state.initialLinesFetched
+    };
+  });
+  builder.addCase(updateAllLinesFetchedAction, (state, action) => {
+    return {
+      ...state,
+      allLinesFetched:
+        state.currentBufferId &&
+        action.payload.bufferId === state.currentBufferId
+          ? action.payload.fetched
+          : state.allLinesFetched
     };
   });
   builder.addCase(bufferNotificationAction, (state, action) => {

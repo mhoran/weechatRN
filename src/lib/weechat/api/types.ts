@@ -62,6 +62,7 @@ interface ApiRelayBuffer extends Omit<
   id: number;
   last_read_line_id: number;
   name: string;
+  lines?: ApiRelayLine[];
 }
 
 export interface BufferResponse {

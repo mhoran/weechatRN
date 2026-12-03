@@ -113,6 +113,11 @@ export const bufferClearedAction = createAction(
   prepareAutoBatched<string>()
 );
 
+export const updateAllLinesFetchedAction = createAction(
+  'UPDATE_ALL_LINES_FETCHED',
+  prepareAutoBatched<{ bufferId: string; fetched: boolean }>()
+);
+
 export const fetchNicklistAction = createAction(
   'FETCH_NICKLIST',
   prepareAutoBatched<{

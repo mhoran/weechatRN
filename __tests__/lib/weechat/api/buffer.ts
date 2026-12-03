@@ -38,6 +38,142 @@ describe(BufferAction, () => {
     expect(buffer.full_name).toEqual('irc.libera.#test');
   });
 
+  describe('with lines', () => {
+    it('sets properties to the expected values', () => {
+      const preloadedState = {
+        app: { currentBufferId: '1709932823238637' } as AppState
+      };
+      const store = configureStore({
+        preloadedState,
+        reducer,
+        enhancers: (getDefaultEnhancers) =>
+          getDefaultEnhancers({ autoBatch: false })
+      });
+
+      const action = BufferAction({
+        code: 200,
+        request: 'GET /api/buffers/1709932823238637?lines=-300',
+        body_type: 'buffer',
+        body: {
+          id: 1709932823238637,
+          name: 'irc.libera.#test',
+          lines_count: 1,
+          lines: [
+            {
+              id: 0,
+              date: '2024-11-09T00:02:07.000Z',
+              tags: ['irc_privmsg', 'notify_none'],
+              highlight: false,
+              displayed: true
+            } as NonNullable<BufferResponse['body']['lines']>[number]
+          ]
+        } as BufferResponse['body']
+      });
+      expect(action).toBeDefined();
+
+      store.dispatch(action!);
+
+      expect(store.getState().lines).toHaveProperty('1709932823238637');
+      const lines = store.getState().lines['1709932823238637'];
+      expect(lines[0].id).toEqual(0);
+      expect(lines[0].tags_array).toEqual(['irc_privmsg', 'notify_none']);
+      expect(lines[0].highlight).toEqual(0);
+      expect(lines[0].displayed).toEqual(1);
+
+      expect(store.getState().app.allLinesFetched).toEqual(true);
+    });
+
+    it('determines if all lines have been fetched via query parameter', () => {
+      const preloadedState = {
+        app: { currentBufferId: '1709932823238637' } as AppState
+      };
+      const store = configureStore({
+        preloadedState,
+        reducer,
+        enhancers: (getDefaultEnhancers) =>
+          getDefaultEnhancers({ autoBatch: false })
+      });
+
+      const action = BufferAction({
+        code: 200,
+        request: 'GET /api/buffers/1709932823238637?lines=-300',
+        body_type: 'buffer',
+        body: {
+          id: 1709932823238637,
+          name: 'irc.libera.#test',
+          lines: [
+            {
+              id: 0,
+              date: '2024-11-09T00:02:07.000Z',
+              tags: ['irc_privmsg', 'notify_none'],
+              highlight: false,
+              displayed: true
+            } as NonNullable<BufferResponse['body']['lines']>[number]
+          ]
+        } as BufferResponse['body']
+      });
+      expect(action).toBeDefined();
+
+      store.dispatch(action!);
+
+      expect(store.getState().app.allLinesFetched).toEqual(true);
+    });
+
+    it('sets the buffer last read line to the last displayed line', () => {
+      const store = configureStore({
+        preloadedState: {
+          buffers: {
+            '1709932823238637': { last_read_line: 1 } as WeechatBuffer
+          }
+        },
+        reducer,
+        enhancers: (getDefaultEnhancers) =>
+          getDefaultEnhancers({ autoBatch: false })
+      });
+
+      const action = BufferAction({
+        code: 200,
+        request: 'GET /api/buffers/1709932823238637/lines',
+        body_type: 'lines',
+        body: {
+          id: 1709932823238637,
+          last_read_line_id: 1,
+          name: 'irc.libera.#test',
+
+          lines: [
+            {
+              id: 0,
+              date: '2024-11-09T00:02:07.000Z',
+              tags: ['irc_privmsg', 'notify_none'],
+              highlight: false,
+              displayed: true
+            } as NonNullable<BufferResponse['body']['lines']>[number],
+            {
+              id: 1,
+              date: '2024-11-09T00:02:08.000Z',
+              tags: ['irc_privmsg', 'notify_none'],
+              highlight: false,
+              displayed: false
+            } as NonNullable<BufferResponse['body']['lines']>[number],
+            {
+              id: 2,
+              date: '2024-11-09T00:02:09.000Z',
+              tags: ['irc_privmsg', 'notify_none'],
+              highlight: false,
+              displayed: true
+            } as NonNullable<BufferResponse['body']['lines']>[number]
+          ]
+        } as BufferResponse['body']
+      });
+      expect(action).toBeDefined();
+
+      store.dispatch(action!);
+
+      const buffer = store.getState().buffers['1709932823238637'];
+      expect(buffer.last_read_line).toEqual(0);
+    });
+  });
+
   describe('on buffer_opened', () => {
     it('sets _id to the id provided by the relay', () => {
       const store = configureStore({

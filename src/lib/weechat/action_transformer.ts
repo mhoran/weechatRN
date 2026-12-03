@@ -300,6 +300,32 @@ export const transformToReduxAction = (
         );
       };
     }
+    case 'lines_count': {
+      const object = data.objects[0] as WeechatObject<
+        Pick<WeechatBuffer, 'lines_count' | 'pointers'>[]
+      >;
+
+      if (object.content.length === 0) return;
+
+      const {
+        lines_count,
+        pointers: [buffer]
+      } = object.content[0];
+
+      return (
+        dispatch: ThunkDispatch<StoreState, undefined, UnknownAction>,
+        getState: () => StoreState
+      ) => {
+        const lines = getState().lines[buffer];
+
+        dispatch(
+          actions.updateAllLinesFetchedAction({
+            bufferId: buffer,
+            fetched: lines_count === lines?.length
+          })
+        );
+      };
+    }
     case 'last_read_lines': {
       const object = data.objects[0] as WeechatObject<
         Pick<WeechatLine, 'id' | 'pointers' | 'buffer'>[]

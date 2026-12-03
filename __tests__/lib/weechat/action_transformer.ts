@@ -1059,7 +1059,7 @@ describe('transformToReduxAction', () => {
     it('does not set deprecated properties', () => {
       const preloadedState = {
         app: {
-          version: '3.7.0'
+          version: '4.4.0'
         } as AppState
       };
       const store = configureStore({
@@ -1093,6 +1093,73 @@ describe('transformToReduxAction', () => {
       expect(store.getState().lines).toHaveProperty('83a41cd80');
       const lines = store.getState().lines['83a41cd80'];
       expect(lines[0]).not.toHaveProperty('date_printed');
+    });
+  });
+
+  describe('on lines_count', () => {
+    it('determines whether all lines have been fetched', () => {
+      const store = configureStore({
+        preloadedState: {
+          app: {
+            version: '4.4.0',
+            currentBufferId: '1a75e5089400'
+          } as AppState
+        },
+        reducer,
+        enhancers: (getDefaultEnhancers) =>
+          getDefaultEnhancers({ autoBatch: false })
+      });
+
+      const linesCountAction = transformToReduxAction({
+        id: 'lines_count',
+        header: { compression: 0, length: 0 },
+        objects: [
+          {
+            type: 'hda',
+            content: [
+              {
+                lines_count: 1,
+                pointers: ['1a75e5089400', '1a75e54f2b40']
+              }
+            ]
+          }
+        ]
+      });
+      expect(linesCountAction).toBeDefined();
+
+      store.dispatch(linesCountAction!);
+
+      expect(store.getState().app.allLinesFetched).toEqual(false);
+
+      const linesAction = transformToReduxAction({
+        id: 'lines',
+        header: { compression: 0, length: 0 },
+        objects: [
+          {
+            type: 'hda',
+            content: [
+              {
+                // 29093662383616
+                buffer: '1a75e5089400',
+                pointers: [
+                  '1a75e5089400',
+                  '1a75e54f2b40',
+                  '1a75e56983e0',
+                  '1a75e5695e00'
+                ],
+                date: new Date('2024-11-09T00:02:09.000Z'),
+                displayed: 1
+              }
+            ]
+          }
+        ]
+      });
+      expect(linesAction).toBeDefined();
+
+      store.dispatch(linesAction!);
+      store.dispatch(linesCountAction!);
+
+      expect(store.getState().app.allLinesFetched).toEqual(true);
     });
   });
 

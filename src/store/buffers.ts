@@ -1,3 +1,4 @@
+import { createReducer } from '@reduxjs/toolkit';
 import {
   bufferClosedAction,
   bufferHiddenAction,
@@ -12,7 +13,6 @@ import {
   fetchLinesAction,
   lastReadLinesAction
 } from './actions';
-import { createReducer } from '@reduxjs/toolkit';
 
 export type BufferState = { [key: string]: WeechatBuffer };
 

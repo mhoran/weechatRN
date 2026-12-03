@@ -58,7 +58,7 @@ class ApiProtocolBridge implements ProtocolBridge {
 
   fetchBufferLines = (bufferId: string, numLines: number) => {
     this.connection.send({
-      request: `GET /api/buffers/${bufferId}/lines?lines=-${numLines}&colors=weechat`
+      request: `GET /api/buffers/${bufferId}?lines=-${numLines}&colors=weechat&filtered=between`
     });
   };
 }
@@ -96,6 +96,9 @@ class WeechatProtocolBridge implements ProtocolBridge {
   fetchBufferLines = (bufferId: string, numLines: number) => {
     this.connection.send(
       `(lines) hdata buffer:0x${bufferId}/own_lines/last_line(-${numLines})/data`
+    );
+    this.connection.send(
+      `(lines_count) hdata buffer:0x${bufferId}/own_lines lines_count`
     );
   };
 }

@@ -29,14 +29,14 @@ import { styles as lineStyles } from './themes/Default';
 
 interface Props {
   lines: WeechatLine[];
-  lastReadLine?: number;
+  buffer: WeechatBuffer;
   onLongPress: (line: WeechatLine) => void;
   parseArgs: ParseShape[];
-  bufferId: string;
   client: RelayClient;
   notificationLineId?: number;
   clearNotification: () => void;
-  currentBufferLinesFetched: boolean;
+  initialLinesFetched: boolean;
+  allLinesFetched: boolean;
 }
 
 const keyExtractor = (line: WeechatLine) => String(line.id);
@@ -45,27 +45,30 @@ interface HeaderProps {
   lines: WeechatLine[];
   fetchMoreLines: (lines: number) => void;
   unreadButtonHeight: number;
-  currentBufferLinesFetched: boolean;
+  initialLinesFetched: boolean;
+  allLinesFetched: boolean;
 }
 
 const Header: React.FC<HeaderProps> = ({
   lines,
   fetchMoreLines,
   unreadButtonHeight,
-  currentBufferLinesFetched
+  initialLinesFetched,
+  allLinesFetched
 }) => {
   const [desiredLines, setDesiredLines] = useState(
     Buffer.DEFAULT_LINE_INCREMENT
   );
-  const [loading, setLoading] = useState(!currentBufferLinesFetched);
+  const [loading, setLoading] = useState(!initialLinesFetched);
+
   const [prevLines, setPrevLines] = useState(lines);
 
-  if (currentBufferLinesFetched && lines !== prevLines) {
+  if (initialLinesFetched && lines !== prevLines) {
     setPrevLines(lines);
     setLoading(false);
   }
 
-  if (!loading && lines.length < desiredLines) return;
+  if (!loading && allLinesFetched) return;
 
   return (
     <View
@@ -91,14 +94,14 @@ let NICK_WIDTH = 0;
 
 const Buffer = ({
   lines,
-  lastReadLine,
+  buffer,
   onLongPress,
   parseArgs,
-  bufferId,
   client,
   notificationLineId,
   clearNotification,
-  currentBufferLinesFetched
+  initialLinesFetched: initialLinesFetched,
+  allLinesFetched
 }: Props) => {
   const nickWidthMeasurer = useRef<TextInputInstance>(null);
   const linesList = useRef<FlashListRef<WeechatLine>>(null);
@@ -110,6 +113,9 @@ const Buffer = ({
   const [unreadButtonHeight, setUnreadButtonHeight] = useState(0);
   const [listHeight, setListHeight] = useState(0);
   const [visibleIndices, setVisibleIndicies] = useState<(number | null)[]>();
+
+  const bufferId = buffer.id;
+  const lastReadLine = buffer.last_read_line;
 
   const filtered = useMemo(
     () => lines.filter((line) => line.displayed === 1),
@@ -123,7 +129,7 @@ const Buffer = ({
 
   let showJumpToUnread = false;
   if (
-    currentBufferLinesFetched &&
+    initialLinesFetched &&
     visibleIndices !== undefined &&
     lastReadLine !== undefined &&
     !seenLastReadLine
@@ -265,7 +271,8 @@ const Buffer = ({
             lines={lines}
             fetchMoreLines={fetchMoreLines}
             unreadButtonHeight={unreadButtonHeight}
-            currentBufferLinesFetched={currentBufferLinesFetched}
+            initialLinesFetched={initialLinesFetched}
+            allLinesFetched={allLinesFetched}
           />
         }
         onScroll={handleOnScroll}

@@ -46,11 +46,12 @@ const connector = connect((state: StoreState, { bufferId }: OwnProps) => ({
   mediaUploadOptions: state.settings.mediaUploadOptions,
   notification:
     bufferId === state.app.notification?.bufferId &&
-    state.app.currentBufferLinesFetched
+    state.app.initialLinesFetched
       ? state.app.notification
       : null,
   connected: state.app.connected,
-  currentBufferLinesFetched: state.app.currentBufferLinesFetched
+  initialLinesFetched: state.app.initialLinesFetched,
+  allLinesFetched: state.app.allLinesFetched
 }));
 
 type PropsFromRedux = ConnectedProps<typeof connector>;
@@ -271,7 +272,8 @@ class BufferContainer extends React.PureComponent<Props, State> {
       client,
       mediaUploadOptions,
       notification,
-      currentBufferLinesFetched
+      initialLinesFetched,
+      allLinesFetched
     } = this.props;
     const { textValue, showTabButton, needsAnimation } = this.state;
 
@@ -289,15 +291,15 @@ class BufferContainer extends React.PureComponent<Props, State> {
         <KeyboardAvoidingView style={styles.container}>
           <Buffer
             key={bufferId}
-            bufferId={bufferId}
+            buffer={buffer}
             lines={lines}
-            lastReadLine={buffer.last_read_line}
             onLongPress={this.handleLineOnLongPress}
             parseArgs={this.parseArgs}
             client={client}
             notificationLineId={notification?.lineId}
             clearNotification={this.clearNotification}
-            currentBufferLinesFetched={currentBufferLinesFetched}
+            initialLinesFetched={initialLinesFetched}
+            allLinesFetched={allLinesFetched}
           />
 
           <View style={styles.bottomBox}>
