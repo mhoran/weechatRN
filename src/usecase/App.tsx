@@ -5,6 +5,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as React from 'react';
 import type { EventSubscription } from 'react-native';
 import {
+  AppState,
   Dimensions,
   Keyboard,
   StyleSheet,
@@ -32,7 +33,7 @@ import type { RootStackParamList } from './Root';
 import { palette } from './shared/palette';
 import { Snackbar } from './shared/Snackbar';
 
-const connector = connect((state: StoreState) => {
+const mapState = (state: StoreState) => {
   const currentBufferId = state.app.currentBufferId;
   const currentBuffer = currentBufferId
     ? (state.buffers[currentBufferId] ?? null)
@@ -49,7 +50,14 @@ const connector = connect((state: StoreState) => {
     notification: state.app.notification,
     connected: state.app.connected
   };
-});
+};
+
+const mapDispatch = {
+  advanceLastReadLine: actions.advanceLastReadLineAction,
+  changeCurrentBuffer: actions.changeCurrentBufferAction
+};
+
+const connector = connect(mapState, mapDispatch);
 
 type PropsFromRedux = ConnectedProps<typeof connector>;
 
@@ -101,20 +109,26 @@ class App extends React.PureComponent<Props, State> {
     headerHeight: this.headerHeight()
   };
 
+  appStateListener = AppState.addEventListener('change', (nextAppState) => {
+    if (nextAppState === 'background' && this.props.currentBufferId !== null) {
+      this.props.client.clearHotlistForBuffer(this.props.currentBufferId);
+      void this.props.advanceLastReadLine(this.props.currentBufferId);
+    }
+  });
+
   changeCurrentBuffer = (
     buffer: WeechatBuffer | string,
     clearHotlistForCurrentBuffer = true
   ) => {
-    const { currentBufferId, dispatch, client } = this.props;
+    const { currentBufferId, changeCurrentBuffer, client } = this.props;
     const bufferId = typeof buffer === 'string' ? buffer : buffer.id;
 
     this.closeDrawer();
     if (currentBufferId !== bufferId) {
       if (clearHotlistForCurrentBuffer && currentBufferId)
         client.clearHotlistForBuffer(currentBufferId);
-      dispatch(actions.changeCurrentBufferAction(bufferId));
+      changeCurrentBuffer(bufferId);
       client.fetchBufferInfo(bufferId);
-      client.clearHotlistForBuffer(bufferId);
     }
   };
 
@@ -159,6 +173,7 @@ class App extends React.PureComponent<Props, State> {
 
   componentWillUnmount() {
     this.dimensionsListener?.remove();
+    this.appStateListener?.remove();
   }
 
   componentDidUpdate(prevProps: Props) {
@@ -186,7 +201,6 @@ class App extends React.PureComponent<Props, State> {
     if (connected && connected !== prevProps.connected) {
       if (currentBufferId) {
         client.fetchBufferInfo(currentBufferId);
-        client.clearHotlistForBuffer(currentBufferId);
       } else {
         this.openDrawer();
       }

@@ -1,7 +1,8 @@
 import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { configureStore } from '@reduxjs/toolkit';
-import { View } from 'react-native';
+import type { AppStateStatus } from 'react-native';
+import { AppState as RNAppState, View } from 'react-native';
 import RelayClient from '../../src/lib/weechat/client';
 import { reducer } from '../../src/store';
 import * as actions from '../../src/store/actions';
@@ -49,7 +50,6 @@ describe('App', () => {
       });
       const client = new RelayClient(jest.fn(), jest.fn(), jest.fn());
       const fetchBufferInfo = (client.fetchBufferInfo = jest.fn());
-      const clearHotlistForBuffer = (client.clearHotlistForBuffer = jest.fn());
 
       await render(
         <App
@@ -71,10 +71,6 @@ describe('App', () => {
       });
 
       expect(fetchBufferInfo).toHaveBeenCalledWith(bufferId);
-      expect(clearHotlistForBuffer).toHaveBeenCalledWith(bufferId);
-      expect(fetchBufferInfo.mock.invocationCallOrder[0]).toBeLessThan(
-        clearHotlistForBuffer.mock.invocationCallOrder[0]
-      );
     });
   });
 
@@ -162,10 +158,6 @@ describe('App', () => {
       );
       expect(clearHotlistForBuffer).not.toHaveBeenCalledWith(currentBufferId);
       expect(fetchBufferInfo).toHaveBeenCalledWith(notificationBufferId);
-      expect(clearHotlistForBuffer).toHaveBeenCalledWith(notificationBufferId);
-      expect(fetchBufferInfo.mock.invocationCallOrder[0]).toBeLessThan(
-        clearHotlistForBuffer.mock.invocationCallOrder[0]
-      );
     });
   });
 
@@ -245,15 +237,104 @@ describe('App', () => {
       await fireEvent(bufferListItem, 'press');
 
       expect(store.getState().app.currentBufferId).toEqual(selectedBufferId);
-      expect(clearHotlistForBuffer).toHaveBeenNthCalledWith(1, currentBufferId);
+      expect(clearHotlistForBuffer).toHaveBeenCalledWith(currentBufferId);
       expect(fetchBufferInfo).toHaveBeenCalledWith(selectedBufferId);
-      expect(clearHotlistForBuffer).toHaveBeenNthCalledWith(
-        2,
-        selectedBufferId
+    });
+  });
+
+  describe('when in the background', () => {
+    let listener: (state: AppStateStatus) => void;
+
+    beforeEach(() => {
+      jest
+        .spyOn(RNAppState, 'addEventListener')
+        .mockImplementation((eventType, l) => {
+          listener = l;
+          return { remove: jest.fn() };
+        });
+    });
+
+    it('clears the hotlist for the current buffer', async () => {
+      const bufferId = '83fd7ac00';
+      const store = configureStore({
+        reducer,
+        enhancers: (getDefaultEnhancers) =>
+          getDefaultEnhancers({ autoBatch: false }),
+        preloadedState: {
+          buffers: {
+            [bufferId]: {
+              _id: '1765043412858698',
+              full_name: 'irc.libera.#weechat-android',
+              hidden: 0,
+              id: bufferId,
+              local_variables: {
+                channel: '#weechat-android',
+                name: 'libera.#weechat-android',
+                plugin: 'irc',
+                type: 'channel'
+              },
+              notify: 'all',
+              number: 4,
+              pointers: [bufferId],
+              short_name: '#weechat-android',
+              title: '',
+              type: 0,
+              last_read_line: 0
+            }
+          },
+          lines: {
+            [bufferId]: [
+              {
+                id: 1,
+                buffer: bufferId,
+                date: '2024-04-05T02:40:09.000Z',
+                displayed: 1,
+                highlight: 0,
+                message: 'Second message',
+                pointers: ['83fd7ac00', '8580eeec0', '8580dcc40', '86c2ff040'],
+                prefix: 'user',
+                tags_array: ['irc_privmsg', 'notify_message']
+              },
+              {
+                id: 0,
+                buffer: bufferId,
+                date: '2024-04-05T02:40:09.000Z',
+                displayed: 1,
+                highlight: 1,
+                message: 'First message',
+                pointers: ['83fd7ac00', '8580eeec0', '8580dcf80', '86c2fefd0'],
+                prefix: 'user',
+                tags_array: ['irc_privmsg', 'notify_message']
+              }
+            ]
+          },
+          app: { currentBufferId: bufferId } as AppState
+        }
+      });
+      const client = new RelayClient(jest.fn(), jest.fn(), jest.fn());
+      const clearHotlistForBuffer = (client.clearHotlistForBuffer = jest.fn());
+
+      await render(
+        <App
+          route={{} as RouteProp<RootStackParamList, 'App'>}
+          navigation={
+            {} as NativeStackNavigationProp<RootStackParamList, 'App'>
+          }
+          connect={jest.fn()}
+          disconnect={jest.fn()}
+          client={client}
+          connecting={false}
+          connectionError={null}
+        />,
+        {
+          store
+        }
       );
-      expect(fetchBufferInfo.mock.invocationCallOrder[0]).toBeLessThan(
-        clearHotlistForBuffer.mock.invocationCallOrder[1]
-      );
+
+      await act(() => listener('background'));
+
+      expect(clearHotlistForBuffer).toHaveBeenCalledWith(bufferId);
+      expect(store.getState().buffers[bufferId].last_read_line).toEqual(1);
     });
   });
 
