@@ -281,8 +281,9 @@ export const transformToReduxAction = (
         getState: () => StoreState
       ) => {
         dispatch(
-          actions.fetchLinesAction(
-            object.content.map((line) => {
+          actions.fetchLinesAction({
+            bufferId: object.content[0].buffer,
+            lines: object.content.map((line) => {
               const { id, pointers, date, date_printed, ...rest } = line;
 
               return {
@@ -295,7 +296,7 @@ export const transformToReduxAction = (
                 date: date.toISOString()
               };
             })
-          )
+          })
         );
       };
     }

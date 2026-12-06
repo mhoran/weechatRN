@@ -113,15 +113,15 @@ const bufferReducer = createReducer(initialState, (builder) => {
     };
   });
   builder.addCase(fetchLinesAction, (state, action) => {
-    const bufferId = action.payload[0].buffer;
+    const bufferId = action.payload.bufferId;
     const lastReadLine = state[bufferId]?.last_read_line;
-    const lastReadLineIndex = action.payload.findIndex(
+    const lastReadLineIndex = action.payload.lines.findIndex(
       (line) => line.id === lastReadLine
     );
 
     if (lastReadLineIndex < 0) return;
 
-    const lastDisplayedLine = action.payload
+    const lastDisplayedLine = action.payload.lines
       .slice(lastReadLineIndex)
       .find((line) => line.displayed === 1);
 

@@ -94,7 +94,7 @@ export const lastReadLinesAction = createAction(
 
 export const fetchLinesAction = createAction(
   'FETCH_LINES',
-  prepareAutoBatched<WeechatLine[]>()
+  prepareAutoBatched<{ bufferId: string; lines: WeechatLine[] }>()
 );
 export const bufferLineAddedAction = createAction(
   'BUFFER_LINE_ADDED',

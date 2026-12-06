@@ -16,7 +16,7 @@ const linesReducer = createReducer(initialState, (builder) => {
   builder.addCase(fetchLinesAction, (state, action) => {
     return {
       ...state,
-      [action.payload[0].buffer]: action.payload
+      [action.payload.bufferId]: action.payload.lines
     };
   });
   builder.addCase(bufferClosedAction, (state, action) => {

@@ -14,14 +14,13 @@ function isLinesResponse(response: unknown): response is LinesResponse {
 export default function LinesAction(response: LinesResponse) {
   if (response.code !== 200) return;
 
-  if (response.body.length === 0) return;
-
   const bufferId = response.request.match(/\/(\d+)\/lines/)?.[1];
 
   if (!bufferId) return;
 
-  return actions.fetchLinesAction(
-    response.body.reduceRight((lines, line) => {
+  return actions.fetchLinesAction({
+    bufferId,
+    lines: response.body.reduceRight((lines, line) => {
       const { tags, ...rest } = line;
 
       return [
@@ -35,7 +34,7 @@ export default function LinesAction(response: LinesResponse) {
         }
       ];
     }, [] as WeechatLine[])
-  );
+  });
 }
 
 LinesAction.from_response = function (response: unknown) {

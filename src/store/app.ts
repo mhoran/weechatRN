@@ -53,7 +53,7 @@ export const app = createReducer(initialState, (builder) => {
       ...state,
       currentBufferLinesFetched:
         (state.currentBufferId &&
-          action.payload[0].buffer === state.currentBufferId) ||
+          action.payload.bufferId === state.currentBufferId) ||
         state.currentBufferLinesFetched
     };
   });

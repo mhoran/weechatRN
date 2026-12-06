@@ -81,19 +81,22 @@ describe('BufferContainer', () => {
 
     await act(() => {
       store.dispatch(
-        actions.fetchLinesAction([
-          {
-            id: 1730555173010842,
-            buffer: '86c417600',
-            date: '2024-04-05T02:40:09.000Z',
-            displayed: 1,
-            highlight: 0,
-            message: 'Second message',
-            pointers: ['86c417600', '8580eeec0', '8580dcc40', '86c2ff040'],
-            prefix: 'user',
-            tags_array: ['irc_privmsg', 'notify_message']
-          }
-        ])
+        actions.fetchLinesAction({
+          bufferId,
+          lines: [
+            {
+              id: 1730555173010842,
+              buffer: '86c417600',
+              date: '2024-04-05T02:40:09.000Z',
+              displayed: 1,
+              highlight: 0,
+              message: 'Second message',
+              pointers: ['86c417600', '8580eeec0', '8580dcc40', '86c2ff040'],
+              prefix: 'user',
+              tags_array: ['irc_privmsg', 'notify_message']
+            }
+          ]
+        })
       );
     });
 
@@ -167,19 +170,22 @@ describe('BufferContainer', () => {
 
     await act(() => {
       store.dispatch(
-        actions.fetchLinesAction([
-          {
-            id: 0,
-            buffer: '86c417600',
-            date: '2024-04-05T02:40:09.000Z',
-            displayed: 1,
-            highlight: 0,
-            message: 'Second message',
-            pointers: ['86c417600', '8580eeec0', '8580dcc40', '86c2ff040'],
-            prefix: 'user',
-            tags_array: ['irc_privmsg', 'notify_message']
-          }
-        ])
+        actions.fetchLinesAction({
+          bufferId,
+          lines: [
+            {
+              id: 0,
+              buffer: '86c417600',
+              date: '2024-04-05T02:40:09.000Z',
+              displayed: 1,
+              highlight: 0,
+              message: 'Second message',
+              pointers: ['86c417600', '8580eeec0', '8580dcc40', '86c2ff040'],
+              prefix: 'user',
+              tags_array: ['irc_privmsg', 'notify_message']
+            }
+          ]
+        })
       );
     });
 
