@@ -215,6 +215,8 @@ class BufferContainer extends React.PureComponent<Props, State> {
   };
 
   handleOnUpload = (url: string) => {
+    this.tabCompleteInProgress = false;
+    this.typing = true;
     this.setState(({ textValue, selection }) => ({
       textValue:
         textValue.substring(0, selection.start) +
