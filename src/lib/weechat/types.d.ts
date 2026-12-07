@@ -61,6 +61,9 @@ interface Hotlist {
 
 interface Localvariables {
   type?: string;
+  channel?: string;
+  irc_clienttagdeny?: string;
+  irc_caps?: string;
   [x: string]: unknown;
 }
 

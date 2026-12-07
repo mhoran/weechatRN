@@ -35,6 +35,7 @@ import type { StoreState } from '../../../store';
 import * as actions from '../../../store/actions';
 import { palette } from '../../shared/palette';
 import Buffer from './Buffer';
+import LineActionSheet from './LineActionSheet';
 import UploadButton from './UploadButton';
 
 const AnimatedIcon = Animated.createAnimatedComponent(MaterialIcons);
@@ -67,14 +68,16 @@ type Props = OwnProps & PropsFromRedux;
 interface State {
   showTabButton: boolean;
   needsAnimation: boolean;
+  selectedLine: WeechatLine | null;
   textValue: string;
   selection: { start: number; end: number };
 }
 
 class BufferContainer extends React.PureComponent<Props, State> {
-  state = {
+  state: State = {
     showTabButton: false,
     needsAnimation: false,
+    selectedLine: null,
     textValue: '',
     selection: {
       start: 0,
@@ -89,6 +92,15 @@ class BufferContainer extends React.PureComponent<Props, State> {
   tabCompleteIndex = 0;
   tabCompleteWordStart = 0;
   tabCompleteWordEnd = 0;
+
+  componentDidUpdate(prevProps: Readonly<Props>): void {
+    if (
+      prevProps.bufferId !== this.props.bufferId &&
+      this.state.selectedLine !== null
+    ) {
+      this.closeLineSheet();
+    }
+  }
 
   handleLinkOnPress = (type: string, text: string) => {
     void Linking.openURL(formatUrl(type, text));
@@ -231,7 +243,13 @@ class BufferContainer extends React.PureComponent<Props, State> {
     this.setState({ selection });
   };
 
-  handleLineOnLongPress = (line: WeechatLine) => {
+  openLineSheet = (line: WeechatLine) => {
+    this.setState({ selectedLine: line });
+  };
+
+  closeLineSheet = () => this.setState({ selectedLine: null });
+
+  copySelectedLine = (line: WeechatLine) => {
     const prefix = renderWeechatFormat(line.prefix).map(
       (value) => value.children as string
     );
@@ -243,7 +261,19 @@ class BufferContainer extends React.PureComponent<Props, State> {
       !line.tags_array.includes('irc_action');
     const formatted = `${encloseNick ? '<' : ''}${prefix.join('')}${encloseNick ? '>' : ''} ${message.join('')}`;
 
-    this.copyTextToClipboard(formatted);
+    void Clipboard.setStringAsync(formatted);
+  };
+
+  handleReaction = (emoji: string, msgid: string) => {
+    const { channel } = this.props.buffer.local_variables;
+    if (!channel || !this.props.connected) {
+      return;
+    }
+
+    this.props.client.sendMessageToBuffer(
+      { bufferId: this.props.buffer.id },
+      `/quote @+draft/react=${emoji};+draft/reply=${msgid} TAGMSG ${channel}`
+    );
   };
 
   handleShiftEnter = () =>
@@ -277,8 +307,8 @@ class BufferContainer extends React.PureComponent<Props, State> {
       initialLinesFetched,
       allLinesFetched
     } = this.props;
-    const { textValue, showTabButton, needsAnimation } = this.state;
-
+    const { textValue, showTabButton, needsAnimation, selectedLine } =
+      this.state;
     return (
       <>
         {showTopic && (
@@ -295,7 +325,7 @@ class BufferContainer extends React.PureComponent<Props, State> {
             key={bufferId}
             buffer={buffer}
             lines={lines}
-            onLongPress={this.handleLineOnLongPress}
+            onLongPress={this.openLineSheet}
             parseArgs={this.parseArgs}
             client={client}
             notificationLineId={notification?.lineId}
@@ -368,6 +398,15 @@ class BufferContainer extends React.PureComponent<Props, State> {
             )}
           </View>
         </KeyboardAvoidingView>
+        {selectedLine && (
+          <LineActionSheet
+            buffer={buffer}
+            line={selectedLine}
+            onCopy={this.copySelectedLine}
+            onReact={this.handleReaction}
+            onClose={this.closeLineSheet}
+          />
+        )}
       </>
     );
   }
