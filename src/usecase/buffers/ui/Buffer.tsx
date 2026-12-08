@@ -253,7 +253,6 @@ const Buffer = ({
       <FlashList
         ref={linesList}
         accessibilityLabel="Message list"
-        style={styles.list}
         data={filtered}
         inverted
         key={bufferId}
@@ -324,9 +323,7 @@ export default Buffer;
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1
-  },
-  list: {
+    flex: 1,
     backgroundColor: palette.background
   },
   scrollToEndButton: {
