@@ -1,5 +1,7 @@
 import type { AppDispatch } from '../../store';
 import Buffer from '../../usecase/buffers/ui/Buffer';
+import type { CompletionResponse } from './api/completion';
+import { isCompletionResponse } from './api/completion';
 import WeechatApiConnection from './api/connection';
 import type WeechatConnection from './connection';
 import type { ConnectionError } from './connection';
@@ -15,6 +17,7 @@ interface ProtocolBridge {
   ) => void;
   fetchBufferInfo: (bufferId: string) => void;
   fetchBufferLines: (bufferId: string, numLines: number) => void;
+  completion: (bufferId: string, command: string, position: number) => void;
 }
 
 class ApiProtocolBridge implements ProtocolBridge {
@@ -61,6 +64,17 @@ class ApiProtocolBridge implements ProtocolBridge {
       request: `GET /api/buffers/${bufferId}?lines=-${numLines}&colors=weechat&filtered=between`
     });
   };
+
+  completion = (bufferId: string, command: string, position: number) =>
+    this.connection?.send({
+      request: 'POST /api/completion',
+      request_id: 'completion',
+      body: {
+        buffer_id: Number(bufferId),
+        command,
+        position
+      }
+    });
 }
 
 class WeechatProtocolBridge implements ProtocolBridge {
@@ -101,6 +115,11 @@ class WeechatProtocolBridge implements ProtocolBridge {
       `(lines_count) hdata buffer:0x${bufferId}/own_lines lines_count`
     );
   };
+
+  completion = (bufferId: string, command: string, position: number) =>
+    this.connection?.send(
+      `(completion) completion 0x${bufferId} ${position} ${command}`
+    );
 }
 
 export default class RelayClient {
@@ -137,7 +156,8 @@ export default class RelayClient {
       password,
       ssl,
       this.onSuccess,
-      this.onConnectionError
+      this.onConnectionError,
+      this.onMessage
     );
 
     this.protocolBridge =
@@ -172,6 +192,44 @@ export default class RelayClient {
     message: string
   ): void => {
     this.protocolBridge?.input(bufferId, bufferName, message);
+  };
+
+  waiters: Record<string, (object: unknown) => void> = {};
+
+  onMessage = (object: unknown) => {
+    if (isCompletionResponse(object)) {
+      const waiter = this.waiters[object.request_id];
+      delete this.waiters[object.request_id];
+      waiter?.(object);
+    }
+  };
+
+  completion = async (
+    bufferId: string,
+    command: string,
+    position: number
+  ): Promise<
+    | {
+        list: string[];
+        add_space: boolean;
+        base_word: string;
+      }
+    | undefined
+  > => {
+    if (!this.protocolBridge) return;
+
+    this.protocolBridge.completion(bufferId, command, position);
+
+    const response = await new Promise<CompletionResponse['body'] | undefined>(
+      (resolve) => {
+        this.waiters['completion'] = (object) => {
+          const completion = object as CompletionResponse;
+          if (completion.code === 200) resolve(completion.body);
+          else resolve(undefined);
+        };
+      }
+    );
+    return response;
   };
 
   fetchBufferInfo = (bufferId: string): void => {
