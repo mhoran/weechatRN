@@ -253,6 +253,9 @@ class App extends React.PureComponent<Props, State> {
               onOpen={this.openDrawer}
               onClose={this.closeDrawer}
               swipeEdgeWidth={100}
+              configureGestureHandler={(gesture) =>
+                gesture.failOffsetY([-20, 20])
+              }
               drawerPosition={'left'}
               drawerType="slide"
             >
