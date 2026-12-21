@@ -147,6 +147,7 @@ def send_push(title: str, body: str, data: dict[str, object]) -> None:
                 "body": body,
                 "data": data,
                 "priority": "high",
+                "threadId": data["bufferId"],
             }
         )
 
@@ -201,7 +202,7 @@ def main():
     if weechat.register(
         "WeechatRN",
         "mhoran",
-        "1.4.0",
+        "1.4.1",
         "MIT",
         "WeechatRN push notification plugin",
         "",
