@@ -1,6 +1,4 @@
-import type { ThunkDispatch, UnknownAction } from '@reduxjs/toolkit';
 import { createAction, prepareAutoBatched } from '@reduxjs/toolkit';
-import type { StoreState } from '.';
 import type { BufferState } from './buffers';
 import type { HotListState } from './hotlists';
 import type { ConnectionOptions, MediaUploadOptions } from './settings';
@@ -94,26 +92,6 @@ export const lastReadLinesAction = createAction(
   'LAST_READ_LINES',
   prepareAutoBatched<Pick<WeechatLine, 'id' | 'buffer'>[]>()
 );
-export const advanceLastReadLineAction =
-  (currentBufferId: string) =>
-  (
-    dispatch: ThunkDispatch<StoreState, undefined, UnknownAction>,
-    getState: () => StoreState
-  ) => {
-    const lastDisplayedLine = getState().lines[currentBufferId]?.find(
-      (line) => line.displayed === 1
-    );
-    if (lastDisplayedLine) {
-      dispatch(
-        lastReadLinesAction([
-          {
-            id: lastDisplayedLine.id,
-            buffer: currentBufferId
-          }
-        ])
-      );
-    }
-  };
 
 export const fetchLinesAction = createAction(
   'FETCH_LINES',

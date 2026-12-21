@@ -53,7 +53,6 @@ const mapState = (state: StoreState) => {
 };
 
 const mapDispatch = {
-  advanceLastReadLine: actions.advanceLastReadLineAction,
   changeCurrentBuffer: actions.changeCurrentBufferAction
 };
 
@@ -112,7 +111,6 @@ class App extends React.PureComponent<Props, State> {
   appStateListener = AppState.addEventListener('change', (nextAppState) => {
     if (nextAppState === 'background' && this.props.currentBufferId !== null) {
       this.props.client.clearHotlistForBuffer(this.props.currentBufferId);
-      void this.props.advanceLastReadLine(this.props.currentBufferId);
     }
   });
 
