@@ -7,6 +7,7 @@ import {
   disconnectAction,
   fetchBuffersAction,
   pendingBufferNotificationAction,
+  pingAction,
   pongAction
 } from './actions';
 
@@ -42,5 +43,24 @@ export const PendingBufferNotificationListener = (client: RelayClient) => ({
         bufferId: buffer.id
       })
     );
+  }
+});
+
+export const PingListener = (client: RelayClient) => ({
+  actionCreator: pingAction,
+  effect: async (
+    action: ReturnType<typeof pingAction>,
+    listenerApi: ListenerEffectAPI<StoreState, AppDispatch>
+  ) => {
+    listenerApi.cancelActiveListeners();
+
+    client.ping();
+    const result = await listenerApi.take(
+      isAnyOf(pongAction, disconnectAction),
+      5000
+    );
+    if (result === null) {
+      client.reconnect();
+    }
   }
 });

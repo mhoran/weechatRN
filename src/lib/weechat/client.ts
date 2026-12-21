@@ -148,6 +148,8 @@ export default class RelayClient {
   };
 
   reconnect = (): void => {
+    this.connection?.disconnect();
+    this.onConnectionError(true, null);
     this.connection?.connect();
   };
 

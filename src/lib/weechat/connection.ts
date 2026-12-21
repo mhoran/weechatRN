@@ -82,7 +82,14 @@ export default abstract class WeechatConnection {
 
   disconnect(): void {
     this.state = State.DISCONNECTED;
-    this.websocket?.close();
+
+    if (this.websocket) {
+      this.websocket.onopen = null;
+      this.websocket.onmessage = null;
+      this.websocket.onclose = null;
+      this.websocket.close();
+    }
+
     this.dispatch(disconnectAction());
   }
 

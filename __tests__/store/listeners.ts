@@ -3,7 +3,10 @@ import RelayClient from '../../src/lib/weechat/client';
 import type { AppDispatch, StoreState } from '../../src/store';
 import { reducer } from '../../src/store';
 import * as actions from '../../src/store/actions';
-import { PendingBufferNotificationListener } from '../../src/store/listeners';
+import {
+  PendingBufferNotificationListener,
+  PingListener
+} from '../../src/store/listeners';
 
 jest.useFakeTimers();
 
@@ -153,5 +156,62 @@ describe(PendingBufferNotificationListener, () => {
 
     expect(client.isConnected).toHaveBeenCalled();
     expect(store.getState().app.notification).toBeNull();
+  });
+});
+
+describe(PingListener, () => {
+  it('waits for a pong', async () => {
+    const client = new RelayClient(jest.fn(), jest.fn(), jest.fn());
+    client.ping = jest.fn();
+    client.reconnect = jest.fn();
+
+    const listenerMiddleware = createListenerMiddleware();
+    const store = configureStore({
+      reducer,
+      preloadedState: {},
+      middleware: (getDefaultMiddleware) =>
+        getDefaultMiddleware().prepend(listenerMiddleware.middleware),
+      enhancers: (getDefaultEnhancers) =>
+        getDefaultEnhancers({ autoBatch: false })
+    });
+    listenerMiddleware.startListening.withTypes<StoreState, AppDispatch>()(
+      PingListener(client)
+    );
+
+    store.dispatch(actions.pingAction());
+
+    expect(client.ping).toHaveBeenCalled();
+
+    store.dispatch(actions.pongAction());
+    await jest.runAllTimersAsync();
+
+    expect(client.reconnect).not.toHaveBeenCalled();
+  });
+
+  it('reconnects after timeout', async () => {
+    const client = new RelayClient(jest.fn(), jest.fn(), jest.fn());
+    client.ping = jest.fn();
+    client.reconnect = jest.fn();
+
+    const listenerMiddleware = createListenerMiddleware();
+    const store = configureStore({
+      reducer,
+      preloadedState: {},
+      middleware: (getDefaultMiddleware) =>
+        getDefaultMiddleware().prepend(listenerMiddleware.middleware),
+      enhancers: (getDefaultEnhancers) =>
+        getDefaultEnhancers({ autoBatch: false })
+    });
+    listenerMiddleware.startListening.withTypes<StoreState, AppDispatch>()(
+      PingListener(client)
+    );
+
+    store.dispatch(actions.pingAction());
+
+    expect(client.ping).toHaveBeenCalled();
+
+    await jest.runAllTimersAsync();
+
+    expect(client.reconnect).toHaveBeenCalled();
   });
 });

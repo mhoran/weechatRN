@@ -20,7 +20,10 @@ import type { ConnectionError } from '../lib/weechat/connection';
 import type { AppDispatch, StoreState } from '../store';
 import { store } from '../store';
 import * as actions from '../store/actions';
-import { PendingBufferNotificationListener } from '../store/listeners';
+import {
+  PendingBufferNotificationListener,
+  PingListener
+} from '../store/listeners';
 import App from './App';
 import PersistGate from './PersistGate';
 import ConnectionSettings from './settings/ConnectionSettings';
@@ -81,6 +84,7 @@ export default class WeechatNative extends React.Component<null, State> {
   unsubscribeUpgradeListener: UnsubscribeListener;
   unsubscribeFetchScriptsListener: UnsubscribeListener;
   unsubscribePendingBufferNotificationListener: UnsubscribeListener;
+  unsubscribePingListener: UnsubscribeListener;
   appearanceSubscription: EventSubscription;
 
   constructor(props: null) {
@@ -108,6 +112,11 @@ export default class WeechatNative extends React.Component<null, State> {
         PendingBufferNotificationListener(this.client)
       )
     );
+    this.unsubscribePingListener = store.dispatch(
+      addListener.withTypes<StoreState, AppDispatch>()(
+        PingListener(this.client)
+      )
+    );
 
     const pendingNotification = Notifications.getLastNotificationResponse();
     if (pendingNotification) this.notificationHandler(pendingNotification);
@@ -127,6 +136,7 @@ export default class WeechatNative extends React.Component<null, State> {
     this.responseListener.remove();
     this.unsubscribePendingBufferNotificationListener();
     this.appearanceSubscription.remove();
+    this.unsubscribePingListener();
   }
 
   setNotificationToken = async (): Promise<void> => {
@@ -186,8 +196,11 @@ export default class WeechatNative extends React.Component<null, State> {
   };
 
   onResume = (): void => {
-    if (this.connectOnResume && this.client.isDisconnected()) {
-      this.setState({ connecting: true, connectionError: null });
+    if (!this.connectOnResume) return;
+
+    if (this.client.isConnected()) {
+      store.dispatch(actions.pingAction());
+    } else if (this.client.isDisconnected()) {
       this.client.reconnect();
     }
   };

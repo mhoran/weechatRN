@@ -11,7 +11,7 @@ const mockWebSocket = jest.fn(function (_url, _protocols?) {
   this.send = jest.fn();
   this.close = jest.fn(() => {
     this.readyState = WebSocket.CLOSED;
-    this.onclose({ code: 1000 });
+    this.onclose?.({ code: 1000 });
   });
   return this;
 });
@@ -147,6 +147,9 @@ describe(WeechatApiConnection, () => {
 
       connection.disconnect();
 
+      expect(mockWebSocket.mock.instances[0].onopen).toBeNull();
+      expect(mockWebSocket.mock.instances[0].onmessage).toBeNull();
+      expect(mockWebSocket.mock.instances[0].onclose).toBeNull();
       expect(mockWebSocket.mock.instances[0].close).toHaveBeenCalled();
       expect(dispatch).toHaveBeenCalledTimes(2);
       expect(dispatch).toHaveBeenNthCalledWith(2, disconnectAction());

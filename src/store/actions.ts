@@ -7,6 +7,7 @@ import type { ConnectionOptions, MediaUploadOptions } from './settings';
 
 export const disconnectAction = createAction('DISCONNECT');
 export const fetchVersionAction = createAction<string>('FETCH_VERSION');
+export const pingAction = createAction('PING');
 export const pongAction = createAction('PONG');
 export const upgradeAction = createAction('UPGRADE');
 export const setConnectionInfoAction = createAction<ConnectionOptions>(
