@@ -23,9 +23,9 @@ export const PendingBufferNotificationListener = (client: RelayClient) => ({
 
     if (client.isConnected()) {
       client.ping();
-      const [responseAction] = await listenerApi.take(
-        isAnyOf(pongAction, disconnectAction)
-      );
+      const [responseAction] =
+        (await listenerApi.take(isAnyOf(pongAction, disconnectAction), 5000)) ??
+        [];
       reallyConnected = pongAction.match(responseAction);
     }
     if (!reallyConnected) {
