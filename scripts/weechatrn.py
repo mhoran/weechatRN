@@ -140,7 +140,15 @@ def send_push(title: str, body: str, data: dict[str, object]) -> None:
 
     post_body: list[dict[str, object]] = []
     for token in push_tokens:
-        post_body.append({"to": token, "title": title, "body": body, "data": data})
+        post_body.append(
+            {
+                "to": token,
+                "title": title,
+                "body": body,
+                "data": data,
+                "priority": "high",
+            }
+        )
 
     options = {
         "httpheader": "Content-Type: application/json",
