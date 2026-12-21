@@ -7,6 +7,7 @@ export const disconnectAction = createAction('DISCONNECT');
 export const fetchVersionAction = createAction<string>('FETCH_VERSION');
 export const pingAction = createAction('PING');
 export const pongAction = createAction('PONG');
+export const pongTimeoutAction = createAction('PONG_TIMEOUT');
 export const upgradeAction = createAction('UPGRADE');
 export const setConnectionInfoAction = createAction<ConnectionOptions>(
   'SET_CONNECTION_INFO'

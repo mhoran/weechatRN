@@ -1,3 +1,4 @@
+import type { Middleware } from '@reduxjs/toolkit';
 import { configureStore, createListenerMiddleware } from '@reduxjs/toolkit';
 import RelayClient from '../../src/lib/weechat/client';
 import type { AppDispatch, StoreState } from '../../src/store';
@@ -10,11 +11,16 @@ import {
 
 jest.useFakeTimers();
 
+const recordAction = jest.fn();
+const recordActions: Middleware = () => (next) => (action) => {
+  recordAction(action);
+  return next(action);
+};
+
 describe(PendingBufferNotificationListener, () => {
   it('ensures that the relay is connected before dispatching the notification', async () => {
     const client = new RelayClient(jest.fn(), jest.fn(), jest.fn());
     client.isConnected = jest.fn(() => true);
-    client.ping = jest.fn();
 
     const listenerMiddleware = createListenerMiddleware();
     const store = configureStore({
@@ -42,7 +48,10 @@ describe(PendingBufferNotificationListener, () => {
         }
       },
       middleware: (getDefaultMiddleware) =>
-        getDefaultMiddleware().prepend(listenerMiddleware.middleware),
+        getDefaultMiddleware().prepend(
+          recordActions,
+          listenerMiddleware.middleware
+        ),
       enhancers: (getDefaultEnhancers) =>
         getDefaultEnhancers({ autoBatch: false })
     });
@@ -58,11 +67,12 @@ describe(PendingBufferNotificationListener, () => {
       })
     );
 
+    expect(client.isConnected).toHaveBeenCalled();
+    expect(recordAction).toHaveBeenCalledWith(actions.pingAction());
+
     store.dispatch(actions.pongAction());
     await jest.runAllTimersAsync();
 
-    expect(client.isConnected).toHaveBeenCalled();
-    expect(client.ping).toHaveBeenCalled();
     expect(store.getState().app.notification).not.toBeNull();
     expect(store.getState().app.notification!.identifier).toEqual(
       '1fb4fc1d-530b-466f-85be-de27772de0a9'
@@ -74,7 +84,6 @@ describe(PendingBufferNotificationListener, () => {
   it('refreshes the buffer list when disconnected before dispatching the notification', async () => {
     const client = new RelayClient(jest.fn(), jest.fn(), jest.fn());
     client.isConnected = jest.fn(() => false);
-    client.ping = jest.fn();
 
     const listenerMiddleware = createListenerMiddleware();
     const store = configureStore({
@@ -129,7 +138,6 @@ describe(PendingBufferNotificationListener, () => {
   it('does not dispatch the notification if the buffer is not in the buffer list', async () => {
     const client = new RelayClient(jest.fn(), jest.fn(), jest.fn());
     client.isConnected = jest.fn(() => false);
-    client.ping = jest.fn();
 
     const listenerMiddleware = createListenerMiddleware();
     const store = configureStore({
@@ -196,9 +204,11 @@ describe(PingListener, () => {
     const listenerMiddleware = createListenerMiddleware();
     const store = configureStore({
       reducer,
-      preloadedState: {},
       middleware: (getDefaultMiddleware) =>
-        getDefaultMiddleware().prepend(listenerMiddleware.middleware),
+        getDefaultMiddleware().prepend(
+          recordActions,
+          listenerMiddleware.middleware
+        ),
       enhancers: (getDefaultEnhancers) =>
         getDefaultEnhancers({ autoBatch: false })
     });
@@ -212,6 +222,7 @@ describe(PingListener, () => {
 
     await jest.runAllTimersAsync();
 
+    expect(recordAction).toHaveBeenCalledWith(actions.pingAction());
     expect(client.reconnect).toHaveBeenCalled();
   });
 });

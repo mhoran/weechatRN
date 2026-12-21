@@ -8,7 +8,8 @@ import {
   fetchBuffersAction,
   pendingBufferNotificationAction,
   pingAction,
-  pongAction
+  pongAction,
+  pongTimeoutAction
 } from './actions';
 
 export const PendingBufferNotificationListener = (client: RelayClient) => ({
@@ -22,10 +23,11 @@ export const PendingBufferNotificationListener = (client: RelayClient) => ({
     let reallyConnected = false;
 
     if (client.isConnected()) {
-      client.ping();
-      const [responseAction] =
-        (await listenerApi.take(isAnyOf(pongAction, disconnectAction), 5000)) ??
-        [];
+      const responsePromise = listenerApi.take(
+        isAnyOf(pongAction, pongTimeoutAction, disconnectAction)
+      );
+      listenerApi.dispatch(pingAction());
+      const [responseAction] = await responsePromise;
       reallyConnected = pongAction.match(responseAction);
     }
     if (!reallyConnected) {
@@ -60,6 +62,7 @@ export const PingListener = (client: RelayClient) => ({
       5000
     );
     if (result === null) {
+      listenerApi.dispatch(pongTimeoutAction());
       client.reconnect();
     }
   }
