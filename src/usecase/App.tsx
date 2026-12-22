@@ -366,7 +366,7 @@ class App extends React.PureComponent<Props, State> {
                   {connectionError && !connectionErrorDismissed && (
                     <View style={styles.snackbar}>
                       <Snackbar
-                        message={connectionError.message()}
+                        message={connectionError.message}
                         onDismiss={this.dismissConnectionError}
                       />
                     </View>

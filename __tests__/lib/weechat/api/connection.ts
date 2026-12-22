@@ -1,5 +1,5 @@
 import WeechatApiConnection from '../../../../src/lib/weechat/api/connection';
-import type { ConnectionError } from '../../../../src/lib/weechat/connection';
+import { ConnectionError } from '../../../../src/lib/weechat/connection';
 import * as WebSocketCompat from '../../../../src/native/WebSocket';
 import {
   disconnectAction,
@@ -62,13 +62,8 @@ describe(WeechatApiConnection, () => {
 
     mockWebSocket.mock.instances[0].onclose({ code: 1006, reason: '401' });
 
-    expect(onError).toHaveBeenCalledWith(
-      false,
-      expect.objectContaining<ConnectionError>({
-        message: expect.any(Function)
-      })
-    );
-    expect(onError.mock.calls[0][1].message()).toMatch(
+    expect(onError).toHaveBeenCalledWith(false, expect.any(ConnectionError));
+    expect(onError.mock.calls[0][1].message).toMatch(
       /Failed to authenticate with weechat relay/
     );
     expect(onSuccess).not.toHaveBeenCalled();
@@ -183,13 +178,8 @@ describe(WeechatApiConnection, () => {
       });
       mockWebSocket.mock.instances[0].onclose({ code: 1006 });
 
-      expect(onError).toHaveBeenCalledWith(
-        true,
-        expect.objectContaining<ConnectionError>({
-          message: expect.any(Function)
-        })
-      );
-      expect(onError.mock.calls[0][1].message()).toMatch(
+      expect(onError).toHaveBeenCalledWith(true, expect.any(ConnectionError));
+      expect(onError.mock.calls[0][1].message).toMatch(
         /Failed to connect to weechat relay/
       );
       expect(dispatch).toHaveBeenCalledTimes(2);

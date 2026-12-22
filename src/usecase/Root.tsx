@@ -16,7 +16,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 import { registerForPushNotificationsAsync } from '../lib/helpers/push-notifications';
 import RelayClient from '../lib/weechat/client';
-import type { ConnectionError } from '../lib/weechat/connection';
+import { ConnectionError } from '../lib/weechat/connection';
 import type { AppDispatch, StoreState } from '../store';
 import { store } from '../store';
 import * as actions from '../store/actions';
@@ -176,11 +176,11 @@ export default class WeechatNative extends React.Component<null, State> {
 
     try {
       this.client.connect(hostname, path, password, ssl, protocol);
-    } catch {
-      return;
+      this.setState({ connecting: true, connectionError: null });
+    } catch (e) {
+      if (e instanceof ConnectionError)
+        this.setState({ connecting: false, connectionError: e });
     }
-
-    this.setState({ connecting: true, connectionError: null });
   };
 
   onBeforeLift = (): void => {

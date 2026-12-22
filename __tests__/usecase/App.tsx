@@ -10,6 +10,7 @@ import { act, fireEvent, render, screen } from '../../src/test-utils';
 import App from '../../src/usecase/App';
 import type { RootStackParamList } from '../../src/usecase/Root';
 import { Snackbar } from '../../src/usecase/shared/Snackbar';
+import { ConnectionError } from '../../src/lib/weechat/connection';
 
 jest.mock('../../src/usecase/shared/Snackbar');
 
@@ -261,7 +262,9 @@ describe('App', () => {
           disconnect={jest.fn()}
           client={client}
           connecting={false}
-          connectionError={{ message: () => 'There was an error connecting.' }}
+          connectionError={
+            new ConnectionError('There was an error connecting.')
+          }
         />
       );
 
@@ -289,7 +292,9 @@ describe('App', () => {
           disconnect={jest.fn()}
           client={client}
           connecting={false}
-          connectionError={{ message: () => 'There was an error connecting.' }}
+          connectionError={
+            new ConnectionError('There was an error connecting.')
+          }
         />
       );
 
@@ -324,7 +329,9 @@ describe('App', () => {
           disconnect={jest.fn()}
           client={client}
           connecting={false}
-          connectionError={{ message: () => 'There was an error connecting.' }}
+          connectionError={
+            new ConnectionError('There was an error connecting.')
+          }
         />,
         {
           store
@@ -343,9 +350,9 @@ describe('App', () => {
           disconnect={jest.fn()}
           client={client}
           connecting={false}
-          connectionError={{
-            message: () => 'There was a different error connecting.'
-          }}
+          connectionError={
+            new ConnectionError('There was a different error connecting.')
+          }
         />
       );
 

@@ -2,20 +2,24 @@ import type { WebSocketCompat } from '../../native/WebSocket';
 import type { AppDispatch } from '../../store';
 import { disconnectAction } from '../../store/actions';
 
-export interface ConnectionError {
-  message: () => string;
+export class ConnectionError extends Error {
+  constructor(message: string, cause?: unknown) {
+    super(message, { cause });
+  }
 }
 
-class SocketError implements ConnectionError {
-  message = () => {
-    return 'Failed to connect to weechat relay. Check hostname and SSL configuration.';
-  };
+class SocketError extends ConnectionError {
+  constructor() {
+    super(
+      'Failed to connect to weechat relay. Check hostname and SSL configuration.'
+    );
+  }
 }
 
-export class AuthenticationError implements ConnectionError {
-  message = () => {
-    return 'Failed to authenticate with weechat relay. Check password.';
-  };
+export class AuthenticationError extends ConnectionError {
+  constructor() {
+    super('Failed to authenticate with weechat relay. Check password.');
+  }
 }
 
 export enum State {
@@ -46,9 +50,10 @@ export default abstract class WeechatConnection {
         `${ssl ? 'wss' : 'ws'}://${hostname}`
       );
     } catch (e) {
-      throw Error('Failed to construct a valid URL from hostname and path', {
-        cause: e
-      });
+      throw new ConnectionError(
+        'Failed to construct a valid URL from hostname and path.',
+        e
+      );
     }
   }
 
