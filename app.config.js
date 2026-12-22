@@ -33,7 +33,11 @@ export default {
     package: IS_PROD
       ? 'com.matthoran.weechatrn'
       : 'com.matthoran.weechatrn.dev',
-    googleServicesFile: './google-services.json'
+    googleServicesFile: './google-services.json',
+    adaptiveIcon: {
+      foregroundImage: './assets/android-icon-foreground.png',
+      backgroundColor: '#ffffff'
+    }
   },
   platforms: ['ios', 'android'],
   version: '1.8.2',
