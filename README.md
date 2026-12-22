@@ -2,8 +2,8 @@
 
 A [WeeChat](https://github.com/weechat/weechat) [relay](https://weechat.org/files/doc/stable/weechat_user.en.html#relay) client built with [React Native](https://reactnative.dev/) using [Expo](https://expo.dev/). Heavily inspired by [weechat-android](https://github.com/ubergeek42/weechat-android).
 
-<img src="https://github.com/mhoran/weechatRN/assets/5330/337589c6-a029-4d6a-bc13-1924e2174c0f" width="300">
-<img src="https://github.com/mhoran/weechatRN/assets/5330/510482bc-769e-4be2-bb97-ea4472e4e231" width="300">
+<img width="300" alt="Buffer list" src="https://github.com/user-attachments/assets/14e99657-cc67-4302-a8f4-44aff6dc5b1c" />
+<img width="300" alt="Buffer" src="https://github.com/user-attachments/assets/78263c26-f8ab-443d-a061-9227c2e3e048" />
 
 ## Installation
 
