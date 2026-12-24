@@ -31,6 +31,21 @@ import UploadSettings from './settings/UploadSettings';
 
 void SplashScreen.preventAutoHideAsync();
 
+Notifications.setNotificationHandler({
+  // eslint-disable-next-line @typescript-eslint/require-await
+  handleNotification: async (notification) => {
+    const currentBufferId = store.getState().app.currentBufferId;
+    const { bufferId } = notification.request.content.data ?? {};
+
+    return {
+      shouldShowBanner: currentBufferId !== bufferId,
+      shouldShowList: currentBufferId !== bufferId,
+      shouldPlaySound: false,
+      shouldSetBadge: false
+    };
+  }
+});
+
 export type RootStackParamList = {
   'Connection Settings': undefined;
   'Media Upload Settings': undefined;
