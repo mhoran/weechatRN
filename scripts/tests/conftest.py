@@ -32,3 +32,10 @@ def script_options(monkeypatch: pytest.MonkeyPatch) -> weechatrn.Options:
 
     monkeypatch.setattr(weechatrn, "script_options", options)
     return options
+
+
+@pytest.fixture(autouse=True)
+def clear_ticket_queue():
+    weechatrn.ticket_queue.clear()
+    yield
+    weechatrn.ticket_queue.clear()

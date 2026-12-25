@@ -1,5 +1,7 @@
 import json
-from collections import UserDict
+from collections import UserDict, deque
+from math import ceil
+import time
 import weechat  # pylint: disable=import-error
 
 
@@ -34,6 +36,81 @@ script_options_default = {
     ),
 }
 script_options = Options()
+
+
+PUSH_TICKET_TTL_SECONDS = 15 * 60
+ticket_queue: deque[tuple[float, dict[str, str]]] = deque()
+
+
+def schedule_push_receipt_timer():
+    """Schedule a timer to check push receipts."""
+    if not ticket_queue:
+        return
+
+    next_due = ticket_queue[0][0]
+    remaining_ms = ceil((next_due - time.monotonic()) * 1000)
+    delay_ms = max(1000, remaining_ms)
+    weechat.hook_timer(delay_ms, 0, 1, "push_receipt_timer_cb", "")
+
+
+def push_receipt_timer_cb(data: str, remaining_calls: int | str):
+    """Check push receipts for expired tickets."""
+    now = time.monotonic()
+    while ticket_queue and ticket_queue[0][0] <= now:
+        _, tickets = ticket_queue.popleft()
+        check_push_receipts(tickets)
+
+    schedule_push_receipt_timer()
+    return weechat.WEECHAT_RC_OK
+
+
+def check_push_receipts(tickets: dict[str, str]):
+    """Request push receipts for the given tickets."""
+    options = {
+        "httpheader": "Content-Type: application/json",
+        "postfields": json.dumps({"ids": list(tickets.keys())}),
+        "failonerror": "1",
+    }
+    weechat.hook_process_hashtable(
+        "url:https://exp.host/--/api/v2/push/getReceipts",
+        options,
+        20000,
+        "check_push_receipts_cb",
+        json.dumps(tickets),
+    )
+
+
+def check_push_receipts_cb(
+    data: str, command: str, return_code: int, out: str, err: str
+) -> int:
+    """Callback for Expo push receipts request."""
+    if return_code != 0:
+        return weechat.WEECHAT_RC_ERROR
+
+    try:
+        parsed = json.loads(out)
+    except json.JSONDecodeError:
+        return weechat.WEECHAT_RC_ERROR
+
+    tokens = script_options.push_tokens
+    tickets: dict[str, str] = json.loads(data)
+    statuses = parsed.get("data", {})
+    changed = False
+
+    for ticket_id, status in statuses.items():
+        if (
+            status["status"] == "error"
+            and status["details"]["error"] == "DeviceNotRegistered"
+        ):
+            unregistered_token = tickets.get(ticket_id)
+            if unregistered_token in tokens:
+                tokens.remove(unregistered_token)
+                changed = True
+
+    if changed:
+        script_options.push_tokens = tokens
+
+    return weechat.WEECHAT_RC_OK
 
 
 def weechatrn_cb(data: str, buffer: str, args: str) -> int:
@@ -166,7 +243,7 @@ def send_push(title: str, body: str, data: dict[str, object]) -> None:
 
 
 def send_push_cb(data: str, command: str, return_code: int, out: str, err: str) -> int:
-    """Remove push tokens for unregistered devices."""
+    """Remove invalid push tokens and schedule push receipt check."""
     if return_code != 0:
         return weechat.WEECHAT_RC_ERROR
 
@@ -178,20 +255,28 @@ def send_push_cb(data: str, command: str, return_code: int, out: str, err: str) 
     tokens = script_options.push_tokens
     request_tokens = json.loads(data)
     statuses = parsed.get("data", [])
+    tickets: dict[str, str] = {}
     changed = False
 
     for index, status in enumerate(statuses):
-        if (
+        if status["status"] == "ok":
+            tickets[status["id"]] = request_tokens[index]
+        elif (
             status["status"] == "error"
             and status["details"]["error"] == "DeviceNotRegistered"
         ):
-            unregistered_token = request_tokens[index]
+            unregistered_token = status["details"]["expoPushToken"]
             if unregistered_token in tokens:
                 tokens.remove(unregistered_token)
                 changed = True
 
     if changed:
         script_options.push_tokens = tokens
+
+    if tickets:
+        due_at = time.monotonic() + PUSH_TICKET_TTL_SECONDS
+        ticket_queue.append((due_at, tickets))
+        schedule_push_receipt_timer()
 
     return weechat.WEECHAT_RC_OK
 

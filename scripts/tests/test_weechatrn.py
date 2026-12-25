@@ -1,5 +1,7 @@
 import json
+import time
 from unittest.mock import MagicMock
+import pytest
 
 import weechat  # pylint: disable=import-error
 import weechatrn
@@ -135,6 +137,87 @@ def test_send_push_cb_removes_unregistered_devices(
                         },
                     }
                 ]
+            }
+        ),
+        err="",
+    )
+
+    assert rc == weechat.WEECHAT_RC_OK
+    mock_weechat.config_set_plugin.assert_called_once_with("push_tokens", "")
+
+
+def test_send_push_cb_adds_the_push_ticket_to_the_queue():
+    rc = weechatrn.send_push_cb(
+        data=json.dumps(["ExponentPushToken[token]"]),
+        command="",
+        return_code=0,
+        out=json.dumps(
+            {"data": [{"status": "ok", "id": "01a2a9ae-1904-74b9-a038-2cbb7d352da3"}]}
+        ),
+        err="",
+    )
+
+    assert rc == weechat.WEECHAT_RC_OK
+    assert weechatrn.ticket_queue[0][1] == {
+        "01a2a9ae-1904-74b9-a038-2cbb7d352da3": "ExponentPushToken[token]"
+    }
+
+
+def test_push_receipt_timer_cb_checks_push_receipts(
+    monkeypatch: pytest.MonkeyPatch, mock_weechat: MagicMock
+):
+
+    now = time.monotonic()
+    weechatrn.ticket_queue.append(
+        (
+            now,
+            {"01a2a9ae-1904-74b9-a038-2cbb7d352da3": "ExponentPushToken[token]"},
+        )
+    )
+    monkeypatch.setattr(weechatrn.time, "monotonic", lambda: now + 15 * 60)
+
+    rc = weechatrn.push_receipt_timer_cb(data="", remaining_calls=0)
+
+    assert rc == weechat.WEECHAT_RC_OK
+    mock_weechat.hook_process_hashtable.assert_called_once_with(
+        "url:https://exp.host/--/api/v2/push/getReceipts",
+        {
+            "httpheader": "Content-Type: application/json",
+            "postfields": json.dumps({"ids": ["01a2a9ae-1904-74b9-a038-2cbb7d352da3"]}),
+            "failonerror": "1",
+        },
+        20000,
+        "check_push_receipts_cb",
+        json.dumps(
+            {"01a2a9ae-1904-74b9-a038-2cbb7d352da3": "ExponentPushToken[token]"}
+        ),
+    )
+    assert not weechatrn.ticket_queue
+
+
+def test_check_push_receipts_cb_removes_unregistered_devices(
+    script_options: weechatrn.Options,
+    mock_weechat: MagicMock,
+):
+    script_options["push_tokens"] = "ExponentPushToken[token]"
+
+    rc = weechatrn.check_push_receipts_cb(
+        data=json.dumps(
+            {"01a2a9ae-1904-74b9-a038-2cbb7d352da3": "ExponentPushToken[token]"}
+        ),
+        command="",
+        return_code=0,
+        out=json.dumps(
+            {
+                "data": {
+                    "01a2a9ae-1904-74b9-a038-2cbb7d352da3": {
+                        "status": "error",
+                        "details": {
+                            "error": "DeviceNotRegistered",
+                            "expoPushToken": "ExponentPushToken[token]",
+                        },
+                    }
+                }
             }
         ),
         err="",
