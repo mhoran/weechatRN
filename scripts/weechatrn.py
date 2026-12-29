@@ -150,7 +150,7 @@ def priv_msg_cb(
     (ignores messages from ourselves). Optionally ignores notifications for the
     current buffer.
     """
-    if "notify_none" in tags.split(","):
+    if not int(displayed) or "notify_none" in tags.split(","):
         return weechat.WEECHAT_RC_OK
 
     if not script_options.notify_current_buffer and weechat.current_buffer() == buffer:
@@ -286,7 +286,7 @@ def main():
     if weechat.register(
         "WeechatRN",
         "mhoran",
-        "1.4.1",
+        "1.4.2",
         "MIT",
         "WeechatRN push notification plugin",
         "",

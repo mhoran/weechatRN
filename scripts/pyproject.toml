@@ -1,6 +1,6 @@
 [project]
 name = "scripts"
-version = "1.4.1"
+version = "1.4.2"
 description = "WeechatRN push notification plugin"
 authors = [
     { name = "Matthew Horan", email = "matt@matthoran.com" }

@@ -48,6 +48,51 @@ def test_hook_print_skips_push_with_no_tokens(
     mock_weechat.hook_process_hashtable.assert_not_called()
 
 
+def test_hook_print_skips_push_for_filtered_message(
+    weechat_fake: weechat.FakeWeechat,
+    mock_weechat: MagicMock,
+    script_options: weechatrn.Options,
+):
+    script_options["push_tokens"] = "ExponentPushToken[token]"
+
+    mock_weechat.info_get.return_value = "67371008"  # 0x04040000
+
+    weechat_fake.register_hdata(
+        "buffer",
+        "0x86c417600",
+        {"id": 1798296909399791, "own_lines": "0x8580eeec0", "short_name": "#weechat"},
+    )
+    weechat_fake.register_hdata(
+        "lines",
+        "0x8580eeec0",
+        {"last_line": "0x8580dcf80"},
+    )
+    weechat_fake.register_hdata(
+        "line",
+        "0x8580dcf80",
+        {"data": "0x86c2fefd0"},
+    )
+    weechat_fake.register_hdata(
+        "line_data",
+        "0x86c2fefd0",
+        {"id": 1798296909400142},
+    )
+
+    rc = weechatrn.priv_msg_cb(
+        data="",
+        buffer="0x86c417600",
+        date="1798507329",
+        tags="",
+        displayed=0,
+        highlight=1,
+        prefix="user2",
+        message="Hello user1",
+    )
+
+    assert rc == weechat.WEECHAT_RC_OK
+    mock_weechat.hook_process_hashtable.assert_not_called()
+
+
 def test_hook_print_triggers_push(
     weechat_fake: weechat.FakeWeechat,
     mock_weechat: MagicMock,
