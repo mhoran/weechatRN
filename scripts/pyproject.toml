@@ -1,0 +1,17 @@
+[project]
+name = "scripts"
+version = "1.4.1"
+description = "WeechatRN push notification plugin"
+authors = [
+    { name = "Matthew Horan", email = "matt@matthoran.com" }
+]
+requires-python = ">=3.13"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

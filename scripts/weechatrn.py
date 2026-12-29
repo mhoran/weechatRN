@@ -135,7 +135,7 @@ def send_push(title: str, body: str, data: dict[str, object]) -> None:
        "body": "Notification body" }]
     """
     push_tokens = script_options.push_tokens
-    if push_tokens == []:
+    if not push_tokens:
         return
 
     post_body: list[dict[str, object]] = []
@@ -160,41 +160,40 @@ def send_push(title: str, body: str, data: dict[str, object]) -> None:
         "url:https://exp.host/--/api/v2/push/send",
         options,
         20000,
-        "process_expo_cb",
-        "",
+        "send_push_cb",
+        json.dumps(push_tokens),
     )
 
 
-def process_expo_cb(
-    data: str, command: str, return_code: int, out: str, err: str
-) -> int:
-    """Callback for Expi API request."""
-    if out:
-        remove_unregistered_devices(out)
-    return weechat.WEECHAT_RC_OK
-
-
-def remove_unregistered_devices(response: str) -> None:
+def send_push_cb(data: str, command: str, return_code: int, out: str, err: str) -> int:
     """Remove push tokens for unregistered devices."""
+    if return_code != 0:
+        return weechat.WEECHAT_RC_ERROR
+
     try:
-        statuses = json.loads(response)
+        parsed = json.loads(out)
     except json.JSONDecodeError:
-        pass
-    else:
-        tokens = script_options.push_tokens
+        return weechat.WEECHAT_RC_ERROR
 
-        for index, status in enumerate(statuses["data"]):
-            if (
-                status["status"] == "error"
-                and status["details"]["error"] == "DeviceNotRegistered"
-            ):
-                unregistered_token = tokens[index]
-                try:
-                    tokens.remove(unregistered_token)
-                except ValueError:
-                    pass
+    tokens = script_options.push_tokens
+    request_tokens = json.loads(data)
+    statuses = parsed.get("data", [])
+    changed = False
 
+    for index, status in enumerate(statuses):
+        if (
+            status["status"] == "error"
+            and status["details"]["error"] == "DeviceNotRegistered"
+        ):
+            unregistered_token = request_tokens[index]
+            if unregistered_token in tokens:
+                tokens.remove(unregistered_token)
+                changed = True
+
+    if changed:
         script_options.push_tokens = tokens
+
+    return weechat.WEECHAT_RC_OK
 
 
 def main():
